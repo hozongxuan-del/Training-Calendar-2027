@@ -85,6 +85,26 @@ dialog form{display:flex;flex-direction:column;gap:10px}
 .notice small{color:var(--muted)}
 .notice button{align-self:flex-end;font-size:12px;padding:3px 10px}
 .slot .off{display:inline-block;font-size:12px;font-weight:700}
+.tabs{display:flex;justify-content:center;gap:6px}
+.tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cal .head{background:var(--card);text-align:center;font-size:13px;font-weight:700;padding:5px 0}
+.cell{background:var(--card);min-width:0;min-height:112px;padding:3px;display:flex;flex-direction:column;gap:3px}
+.cell.out,.cell.past{background:var(--bg)}
+.cell.out:not(.today)>*{opacity:.55}
+.cell.today{box-shadow:inset 0 0 0 3px var(--gold)}
+.num-day{align-self:flex-end;font:600 15px "Barlow Condensed",sans-serif;padding:0 4px}
+button.num-day{border:0;background:none;font:600 15px "Barlow Condensed",sans-serif;text-decoration:underline}
+button.ev{display:flex;align-items:center;gap:4px;width:100%;min-width:0;border:0;border-radius:4px;padding:2px 5px;font-size:12px;line-height:1.5;text-align:left;background:#1c5bb8;color:#fff}
+button.ev.m{background:#ffc933;color:#2b1b00}
+button.ev.x{background:#0d7a68;color:#fff}
+.ev span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ev b{flex:none;background:#fff;color:#12203a;border-radius:10px;padding:0 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.ev i{flex:none;font-style:normal;font-size:11px}
+.cell .comp-ev{background:#b3264a;color:#fff;border-radius:4px;padding:2px 5px;font-size:12px;overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12px;color:var(--muted);margin:0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+@media (max-width:760px){.cell{min-height:84px;padding:2px}button.ev{flex-direction:column;gap:0;padding:2px 0;text-align:center}.ev span{flex:none;width:100%;font-size:10px;text-overflow:clip}.ev .name,.ev i{display:none}.ev b{padding:0 3px;font-size:11px}.cell .comp-ev{font-size:10px;padding:1px 2px}}
 footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:12px}
 footer button{font-size:12px;color:var(--muted);background:none}
 @media (max-width:760px){.days{grid-template-columns:minmax(0,1fr)}.edit{margin:0}}
@@ -104,6 +124,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -311,6 +332,36 @@ $('nform').onsubmit=ev=>{
 $('n-del').onclick=()=>saveBoard(posts().filter(p=>p.id!==newsId));
 function dateBox(d){const e=el('div','date',short(d));e.append(el('small','',wk(d)+(d===today?' · 今天':'')));return e}
 const monthDates=()=>{const out=[];for(let t=parse(month+'-01');iso(t).startsWith(month);t+=DAY)out.push(iso(t));return out};
+/* 月视图：一格一天，直接显示人数 */
+let mode=store.get('vb-view')==='list'?'list':'month';
+const setMode=m=>{mode=m;store.set('vb-view',m);render()};
+$('v-month').onclick=()=>setMode('month');$('v-list').onclick=()=>setMode('list');
+function renderMonth(root){
+  const cal=el('div','cal');
+  ['一','二','三','四','五','六','日'].forEach(n=>cal.append(el('div','head',n)));
+  const dates=monthDates(), end=parse(monday(dates[dates.length-1]))+6*DAY;
+  for(let t=parse(monday(dates[0]));t<=end;t+=DAY){
+    const d=iso(t), c=el('div','cell'+(!d.startsWith(month)?' out':'')+(d<today?' past':'')+(d===today?' today':''));c.id='m-'+d;
+    const label=d.endsWith('-01')?short(d):String(+d.slice(8));
+    if(session&&d>=FROM&&d<=END){const e=btn('num-day',label,()=>openDay(d));e.title='编辑 / 加时段';c.append(e)}
+    else c.append(el('div','num-day',label));
+    const comp=days[d]&&days[d].comp;if(comp)c.append(el('div','comp-ev',comp.name));
+    slotsOf(d).forEach(s=>{
+      const k=d+'|'+s.key, b=btn('ev'+(s.m?' m':s.key==='practice'?'':' x'),null,()=>openAtt(d,s));
+      const text=el('span','',times(s.time)[0]||'待定');text.append(el('em','name',' '+s.label));text.lastChild.style.fontStyle='normal';
+      b.append(text);
+      const away=tally&&tally.leave&&tally.leave[k];if(away)b.append(el('i','','假'+away));
+      if(tally)b.append(el('b','',(tally.counts[k]||0)+'/'+tally.total));
+      b.title=[s.time,s.label,s.place,away?'请假 '+away+' 人':''].filter(Boolean).join(' · ');
+      b.setAttribute('aria-label',short(d)+' '+b.title+(tally?' 出席 '+(tally.counts[k]||0)+'/'+tally.total:''));
+      c.append(b);
+    });
+    cal.append(c);
+  }
+  const key=el('p','legend');
+  [['练球','#1c5bb8'],['加练','#0d7a68'],['友谊赛','#ffc933'],['比赛','#b3264a']].forEach(([n,col])=>{const x=el('span','',n);x.style.setProperty('--c',col);key.append(x)});
+  root.append(cal,key,el('p','legend',session?'点色条看名单；点日期改时间或加时段。':'点色条打出席或请假。'));
+}
 function renderPlayer(root){
   const shown=new Set([monday(today)]); /* 本周重点已在页面上方 */
   monthDates().filter(d=>d>=today).forEach(d=>{
@@ -360,7 +411,8 @@ function render(){
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
-  renderBoard();renderComps();(session?renderCoach:renderPlayer)(root);
+  $('v-month').setAttribute('aria-pressed',mode==='month');$('v-list').setAttribute('aria-pressed',mode==='list');
+  renderBoard();renderComps();(mode==='month'?renderMonth:session?renderCoach:renderPlayer)(root);
 }
 const step=n=>{const d=new Date(parse(month+'-01'));d.setUTCMonth(d.getUTCMonth()+n);month=iso(d.getTime()).slice(0,7);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
