@@ -130,7 +130,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="rosterbtn" hidden>球员名单</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="rosterbtn" hidden>球员名单</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -171,6 +171,17 @@ footer button{font-size:12px;color:var(--muted);background:none}
   <p class="status" id="nerr" role="alert"></p>
   <div class="actions"><button type="button" id="n-del">删除公告</button><button type="button" data-close>取消</button><button type="submit" class="primary">发布</button></div>
 </form></dialog>
+
+<dialog id="msg" aria-labelledby="mtitle">
+  <form id="mform">
+    <h2 id="mtitle">复制通知到微信</h2>
+    <label>内容类型<select id="m-type"><option value="day">某一天的练球提醒</option><option value="week">一周时间表</option><option value="news">最新公告</option><option value="free">自己写</option></select></label>
+    <label id="m-datebox">日期<input type="date" id="m-date" min="2026-11-26" max="2027-12-31"></label>
+    <label>文字（可以修改）<textarea id="m-text" rows="11"></textarea></label>
+    <p class="status" id="mmsg" role="status"></p>
+    <div class="actions"><button type="button" data-close>关闭</button><button type="submit" class="primary">复制</button></div>
+  </form>
+</dialog>
 
 <dialog id="roster" aria-labelledby="rtitle">
   <form id="rform">
@@ -435,7 +446,7 @@ function render(){
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('rosterbtn').hidden=!session;$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('rosterbtn').hidden=$('msgbtn').hidden=!session;$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
@@ -536,6 +547,58 @@ function drawRoster(rows){
 }
 $('rosterbtn').onclick=()=>{$('rlist').textContent='';$('r-new').value='';$('roster').showModal();rosterRun()};
 $('rform').onsubmit=ev=>{ev.preventDefault();const n=$('r-new').value.trim();if(!n){$('rmsg').textContent='请先输入名字';return}rosterRun('roster_add',{p_name:n},'已添加 '+n)};
+
+/* 复制通知（只含时间、地点、人数，不含名字和请假原因） */
+function dayLines(d){
+  const out=compsOn(d).map(m=>'🏆 比赛：'+m.label);
+  if(info(d).rest)out.push('休息');
+  slotsOf(d).forEach(s=>{
+    const k=d+'|'+s.key;
+    out.push('⏰ '+(s.time||'时间待定')+' '+s.label+(s.place?'\n📍 '+s.place:''));
+    if(tally){const away=tally.leave&&tally.leave[k];out.push('✅ 目前出席 '+(tally.counts[k]||0)+'/'+tally.total+(away?' · 请假 '+away+' 人':''))}
+  });
+  if(days[d]&&days[d].note)out.push('备注：'+days[d].note);
+  return out;
+}
+function message(type,d){
+  if(type==='free')return '【一中男排】\n';
+  const link=location.href.split('#')[0]+(teamKey?'#k='+teamKey:'');
+  let out;
+  if(type==='news'){
+    const p=posts()[0];if(!p)return '';
+    out=['【一中男排】公告',p.text,'','详情：',link];
+  }else if(type==='week'){
+    const w=monday(d);out=['【一中男排】'+short(w)+' – '+short(iso(parse(w)+6*DAY))+' 时间表'];
+    for(let i=0;i<7;i++){
+      const x=iso(parse(w)+i*DAY), items=slotsOf(x).map(s=>(s.time||'时间待定')+' '+s.label+(s.place?' @ '+s.place:''));
+      compsOn(x).forEach(m=>items.unshift('🏆 '+m.label));
+      if(info(x).rest)items.unshift('休息');
+      out.push('',short(x)+' '+wk(x),...(items.length?items:['没有安排']));
+      if(days[x]&&days[x].note)out.push('备注：'+days[x].note);
+    }
+    if(notes[w]&&notes[w].trim())out.push('','训练重点：'+notes[w].trim());
+    out.push('','请点链接打出席或请假：',link);
+  }else{
+    const lines=dayLines(d);
+    out=['【一中男排】'+short(d)+'（'+wk(d)+'）',...(lines.length?lines:['没有安排'])];
+    if(slotsOf(d).length)out.push('请点链接打出席或请假：',link);
+  }
+  return out.join('\n');
+}
+function fillMessage(){
+  const t=$('m-type').value, d=$('m-date').value||todayMY();
+  $('m-datebox').hidden=t==='news'||t==='free';
+  $('m-text').value=message(t,d);
+  $('mmsg').textContent=t==='news'&&!posts().length?'目前没有公告。':t!=='free'&&!teamKey?'链接没有带球队密钥。请先在这个浏览器打开一次专属链接。':'';
+}
+$('msgbtn').onclick=async()=>{$('m-type').value='day';$('m-date').value=todayMY();$('msg').showModal();await loadTally();fillMessage()};
+$('m-type').onchange=$('m-date').onchange=fillMessage;
+$('mform').onsubmit=async ev=>{
+  ev.preventDefault();const box=$('m-text');
+  if(!box.value.trim()){$('mmsg').textContent='没有可以复制的内容';return}
+  try{await navigator.clipboard.writeText(box.value);$('mmsg').textContent='已复制，到微信群贴上发送。'}
+  catch{box.focus();box.select();$('mmsg').textContent='请长按或按 Ctrl+C 复制选中的文字。'}
+};
 
 /* 时间选择（每 15 分钟） */
 const OPTIONS=Array.from({length:73},(_,i)=>{const m=360+i*15;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});
