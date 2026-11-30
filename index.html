@@ -168,7 +168,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
 
 <dialog id="cdlg" aria-labelledby="ctitle"><form id="cform">
   <h2 id="ctitle">比赛</h2>
-  <label>日期<input type="date" id="c-date" min="2026-11-26" max="2027-12-31" required></label>
+  <div class="times"><label>开始日期<input type="date" id="c-date" min="2026-11-26" max="2027-12-31" required></label><label>结束日期<input type="date" id="c-end" min="2026-11-26" max="2027-12-31" required></label></div>
   <label>比赛名称<input id="c-name" maxlength="60" required></label>
   <label>地点（可留空）<input id="c-place" maxlength="60"></label>
   <p class="status" id="cerr" role="alert"></p>
@@ -290,15 +290,24 @@ function slotButton(d,s){
   if(s.place)b.append(el('span','','@ '+s.place));
   return b;
 }
+/* 比赛可跨多天：存在开始日期，end 是结束日期 */
+const compEnd=d=>days[d].comp.end||d;
+const compsOn=d=>Object.keys(days).filter(k=>days[k].comp&&k<=d&&d<=compEnd(k)).sort().map(k=>{
+  const total=Math.round((parse(compEnd(k))-parse(k))/DAY)+1, nth=Math.round((parse(d)-parse(k))/DAY)+1;
+  return {name:days[k].comp.name,label:days[k].comp.name+(total>1?'（第'+nth+'/'+total+'天）':'')};
+});
 function renderComps(){
-  const list=Object.keys(days).filter(d=>d>=today&&days[d].comp).sort();
+  const list=Object.keys(days).filter(d=>days[d].comp&&compEnd(d)>=today).sort();
   $('compbox').hidden=!session&&!list.length;$('addcomp').hidden=!session;
   const box=$('comps');box.textContent='';
   if(!list.length)box.append(el('p','status','还没有比赛日期，按「添加比赛」加入。'));
   list.forEach((d,i)=>{
     const c=days[d].comp, n=Math.round((parse(d)-parse(today))/DAY), row=el('div','comp'+(i?' later':''));
-    const num=el('span','count',n?String(n):'今天');num.append(el('small','',n?'天后':'比赛'));
-    const t=el('div');t.append(el('b','',c.name),el('span','',[short(d)+'/'+d.slice(0,4)+' '+wk(d),c.place].filter(Boolean).join(' · ')));
+    const last=compEnd(d), multi=last!==d, on=n<=0;
+    const num=el('span','count',!on?String(n):multi?'第'+(1-n):'今天');num.append(el('small','',!on?'天后':multi?'天 · 进行中':'比赛'));
+    const full=x=>short(x)+'/'+x.slice(0,4)+' '+wk(x);
+    const range=multi?full(d)+' 至 '+full(last)+'（共 '+(Math.round((parse(last)-parse(d))/DAY)+1)+' 天）':full(d);
+    const t=el('div');t.append(el('b','',c.name),el('span','',[range,c.place].filter(Boolean).join(' · ')));
     row.append(num,t);
     if(session)row.append(btn('','修改',()=>openComp(d)));
     box.append(row);
@@ -345,7 +354,7 @@ function renderMonth(root){
     const label=d.endsWith('-01')?short(d):String(+d.slice(8));
     if(session&&d>=FROM&&d<=END){const e=btn('num-day',label,()=>openDay(d));e.title='编辑 / 加时段';c.append(e)}
     else c.append(el('div','num-day',label));
-    const comp=days[d]&&days[d].comp;if(comp)c.append(el('div','comp-ev',comp.name));
+    compsOn(d).forEach(m=>{const t=el('div','comp-ev',m.name);t.title=m.label;c.append(t)});
     slotsOf(d).forEach(s=>{
       const k=d+'|'+s.key, b=btn('ev'+(s.m?' m':s.key==='practice'?'':' x'),null,()=>openAtt(d,s));
       const text=el('span','',times(s.time)[0]||'待定');text.append(el('em','name',' '+s.label));text.lastChild.style.fontStyle='normal';
@@ -365,15 +374,15 @@ function renderMonth(root){
 function renderPlayer(root){
   const shown=new Set([monday(today)]); /* 本周重点已在页面上方 */
   monthDates().filter(d=>d>=today).forEach(d=>{
-    const list=slotsOf(d), comp=days[d]&&days[d].comp;
+    const list=slotsOf(d), comps=compsOn(d);
     const note=days[d]&&days[d].note, w=monday(d);
     if(!shown.has(w)){
       shown.add(w);
       if(notes[w]&&notes[w].trim()){const c=el('section','card');c.append(el('h2','',short(w)+' – '+short(iso(parse(w)+6*DAY))+' 训练重点'),el('p','text',notes[w]));root.append(c)}
     }
-    if(!list.length&&!comp&&!note)return;
+    if(!list.length&&!comps.length&&!note)return;
     const row=el('section','row-day'+(d===today?' today':'')), box=el('div','slots');
-    if(comp)box.append(el('span','tag c','比赛：'+comp.name));
+    comps.forEach(m=>box.append(el('span','tag c','比赛：'+m.label)));
     list.forEach(s=>box.append(slotButton(d,s)));
     if(note)box.append(el('p','daynote','备注：'+note));
     row.append(dateBox(d),box);root.append(row);
@@ -387,7 +396,7 @@ function renderCoach(root){
     for(let i=0;i<7;i++){
       const d=iso(parse(w)+i*DAY), x=info(d), c=el('div','day'+(d<today?' past':'')+(d===today?' today':''));c.id='d-'+d;
       c.append(dateBox(d));
-      if(days[d]&&days[d].comp)c.append(el('span','tag c','比赛：'+days[d].comp.name));
+      compsOn(d).forEach(m=>c.append(el('span','tag c','比赛：'+m.label)));
       if(x.rest)c.append(el('span','tag','休息'));
       slotsOf(d).forEach(s=>c.append(slotButton(d,s)));
       if(HOL[d])c.append(el('span','tag h',HOL[d]));
@@ -529,9 +538,10 @@ $('dform').onsubmit=async ev=>{
 let compDay=null;
 function openComp(d){
   compDay=d;const c=d?days[d].comp:{};
-  $('c-date').value=d||'';$('c-name').value=c.name||'';$('c-place').value=c.place||'';$('c-del').hidden=!d;$('cerr').textContent='';$('cdlg').showModal();
+  $('c-date').value=d||'';$('c-end').value=d?compEnd(d):'';$('c-end').min=d||FROM;$('c-name').value=c.name||'';$('c-place').value=c.place||'';$('c-del').hidden=!d;$('cerr').textContent='';$('cdlg').showModal();
 }
 $('addcomp').onclick=()=>openComp(null);
+$('c-date').onchange=()=>{const a=$('c-date').value,z=$('c-end');z.min=a||FROM;if(a&&(!z.value||z.value<a))z.value=a};
 const without=d=>{const x={...(days[d]||{})};delete x.comp;return x};
 async function saveComp(rows){
   $('cerr').textContent='保存中…';
@@ -539,10 +549,11 @@ async function saveComp(rows){
 }
 $('cform').onsubmit=ev=>{
   ev.preventDefault();
-  const d=$('c-date').value, name=$('c-name').value.trim();
+  const d=$('c-date').value, end=$('c-end').value, name=$('c-name').value.trim();
+  if(end<d){$('cerr').textContent='结束日期不能早过开始日期';return}
   if(!name){$('cerr').textContent='请填比赛名称';return}
-  if(d!==compDay&&days[d]&&days[d].comp){$('cerr').textContent='这一天已经有比赛，请按那场比赛的「修改」';return}
-  const rows=[{kind:'days',id:d,data:{...without(d),comp:{name,place:$('c-place').value.trim()}}}];
+  if(d!==compDay&&days[d]&&days[d].comp){$('cerr').textContent='这个开始日期已经有比赛，请按那场比赛的「修改」';return}
+  const rows=[{kind:'days',id:d,data:{...without(d),comp:{name,end,place:$('c-place').value.trim()}}}];
   if(compDay&&compDay!==d)rows.push({kind:'days',id:compDay,data:without(compDay)});
   saveComp(rows);
 };
