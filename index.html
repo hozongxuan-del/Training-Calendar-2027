@@ -102,6 +102,8 @@ button.ev.x{background:#0d7a68;color:#fff}
 .ev b{flex:none;background:#fff;color:#12203a;border-radius:10px;padding:0 6px;font-size:12px;font-variant-numeric:tabular-nums}
 .ev i{flex:none;font-style:normal;font-size:11px}
 .cell .comp-ev{background:#b3264a;color:#fff;border-radius:4px;padding:2px 5px;font-size:12px;overflow-wrap:anywhere}
+.rest-ev{background:#6b7280;color:#fff;border-radius:4px;padding:2px 5px;font-size:12px;font-weight:700;text-align:center}
+.row-day .rest-ev{font-size:15px;padding:10px;border-radius:8px}
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12px;color:var(--muted);margin:0}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
 @media (max-width:760px){.cell{min-height:84px;padding:2px}button.ev{flex-direction:column;gap:0;padding:2px 0;text-align:center}.ev span{flex:none;width:100%;font-size:10px;text-overflow:clip}.ev .name,.ev i{display:none}.ev b{padding:0 3px;font-size:11px}.cell .comp-ev{font-size:10px;padding:1px 2px}}
@@ -355,6 +357,7 @@ function renderMonth(root){
     if(session&&d>=FROM&&d<=END){const e=btn('num-day',label,()=>openDay(d));e.title='编辑 / 加时段';c.append(e)}
     else c.append(el('div','num-day',label));
     compsOn(d).forEach(m=>{const t=el('div','comp-ev',m.name);t.title=m.label;c.append(t)});
+    if(info(d).rest)c.append(el('div','rest-ev','休息'));
     slotsOf(d).forEach(s=>{
       const k=d+'|'+s.key, b=btn('ev'+(s.m?' m':s.key==='practice'?'':' x'),null,()=>openAtt(d,s));
       const text=el('span','',times(s.time)[0]||'待定');text.append(el('em','name',' '+s.label));text.lastChild.style.fontStyle='normal';
@@ -368,7 +371,7 @@ function renderMonth(root){
     cal.append(c);
   }
   const key=el('p','legend');
-  [['练球','#1c5bb8'],['加练','#0d7a68'],['友谊赛','#ffc933'],['比赛','#b3264a']].forEach(([n,col])=>{const x=el('span','',n);x.style.setProperty('--c',col);key.append(x)});
+  [['练球','#1c5bb8'],['加练','#0d7a68'],['友谊赛','#ffc933'],['比赛','#b3264a'],['休息','#6b7280']].forEach(([n,col])=>{const x=el('span','',n);x.style.setProperty('--c',col);key.append(x)});
   root.append(cal,key,el('p','legend',session?'点色条看名单；点日期改时间或加时段。':'点色条打出席或请假。'));
 }
 function renderPlayer(root){
@@ -380,9 +383,11 @@ function renderPlayer(root){
       shown.add(w);
       if(notes[w]&&notes[w].trim()){const c=el('section','card');c.append(el('h2','',short(w)+' – '+short(iso(parse(w)+6*DAY))+' 训练重点'),el('p','text',notes[w]));root.append(c)}
     }
-    if(!list.length&&!comps.length&&!note)return;
+    const rest=info(d).rest;
+    if(!list.length&&!comps.length&&!note&&!rest)return;
     const row=el('section','row-day'+(d===today?' today':'')), box=el('div','slots');
     comps.forEach(m=>box.append(el('span','tag c','比赛：'+m.label)));
+    if(rest)box.append(el('div','rest-ev','休息'));
     list.forEach(s=>box.append(slotButton(d,s)));
     if(note)box.append(el('p','daynote','备注：'+note));
     row.append(dateBox(d),box);root.append(row);
