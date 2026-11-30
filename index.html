@@ -85,7 +85,11 @@ dialog form{display:flex;flex-direction:column;gap:10px}
 .notice small{color:var(--muted)}
 .notice button{align-self:flex-end;font-size:12px;padding:3px 10px}
 .slot .off{display:inline-block;font-size:12px;font-weight:700}
-.tabs{display:flex;justify-content:center;gap:6px}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.member{display:flex;gap:6px;align-items:center}
+.member input{flex:1}
+.member span{flex:1;min-width:0;color:var(--muted);overflow-wrap:anywhere}
+.member button{flex:none;font-size:13px;padding:6px 10px}
 .tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:700}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .cal .head{background:var(--card);text-align:center;font-size:13px;font-weight:700;padding:5px 0}
@@ -126,7 +130,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="rosterbtn" hidden>球员名单</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -167,6 +171,16 @@ footer button{font-size:12px;color:var(--muted);background:none}
   <p class="status" id="nerr" role="alert"></p>
   <div class="actions"><button type="button" id="n-del">删除公告</button><button type="button" data-close>取消</button><button type="submit" class="primary">发布</button></div>
 </form></dialog>
+
+<dialog id="roster" aria-labelledby="rtitle">
+  <form id="rform">
+    <h2 id="rtitle">球员名单</h2>
+    <div class="reason"><input id="r-new" maxlength="30" placeholder="新球员名字" aria-label="新球员名字"><button type="submit" class="primary">添加</button></div>
+    <p class="status" id="rmsg" role="status"></p>
+    <div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="actions"><button type="button" data-close>关闭</button></div>
+  </form>
+</dialog>
 
 <dialog id="cdlg" aria-labelledby="ctitle"><form id="cform">
   <h2 id="ctitle">比赛</h2>
@@ -421,7 +435,7 @@ function render(){
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('rosterbtn').hidden=!session;$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
@@ -493,6 +507,35 @@ async function loadAtt(){
   }catch(e){if(att===cur)$('amsg').textContent=attErr(e)}
 }
 $('aform').onsubmit=ev=>ev.preventDefault();
+
+/* 球员名单（只限教练） */
+const rosterErr=e=>({name_taken:'已经有同名的球员',bad_name:'名字要 1 至 30 个字',not_coach:'只有教练账号可以修改名单',login:'登入已过期，请重新登入'})[e.detail||e.code]||(e.status===404?'数据库还没更新，请先执行 roster.sql':'操作失败，请检查网络');
+let rosterBusy=false;
+async function rosterRun(fn,body,done){
+  if(rosterBusy)return;rosterBusy=true;$('rmsg').textContent='处理中…';
+  try{
+    if(fn)await rpc(fn,body);
+    drawRoster(await rpc('roster_list',{}));
+    $('rmsg').textContent+=done?' · '+done:'';
+    if(fn){if(fn==='roster_add')$('r-new').value='';loadTally().then(render)}
+  }catch(e){$('rmsg').textContent=rosterErr(e)}
+  rosterBusy=false;
+}
+function drawRoster(rows){
+  const box=$('rlist');box.textContent='';
+  const on=rows.filter(p=>p.active), off=rows.filter(p=>!p.active);
+  $('rmsg').textContent='目前 '+on.length+' 人';
+  on.forEach(p=>{
+    const r=el('div','member'),i=el('input');i.value=p.pname;i.maxLength=30;i.setAttribute('aria-label','球员名字');
+    const ok=btn('','改名',()=>rosterRun('roster_rename',{p_id:p.pid,p_name:i.value},'已改名'));
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}};
+    r.append(i,ok,btn('','移除',()=>rosterRun('roster_set_active',{p_id:p.pid,p_active:false},'已移除 '+p.pname)));box.append(r);
+  });
+  if(off.length)box.append(el('h2','','已移除'));
+  off.forEach(p=>{const r=el('div','member');r.append(el('span','',p.pname),btn('','恢复',()=>rosterRun('roster_set_active',{p_id:p.pid,p_active:true},'已恢复 '+p.pname)));box.append(r)});
+}
+$('rosterbtn').onclick=()=>{$('rlist').textContent='';$('r-new').value='';$('roster').showModal();rosterRun()};
+$('rform').onsubmit=ev=>{ev.preventDefault();const n=$('r-new').value.trim();if(!n){$('rmsg').textContent='请先输入名字';return}rosterRun('roster_add',{p_name:n},'已添加 '+n)};
 
 /* 时间选择（每 15 分钟） */
 const OPTIONS=Array.from({length:73},(_,i)=>{const m=360+i*15;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});
