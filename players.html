@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>一中男排 球员资料</title>
+<style>
+:root{--bg:#f1f4f9;--card:#fff;--fg:#12203a;--muted:#617089;--line:#dbe2ec;--navy:#0f2a5c;--blue:#1c5bb8;--blue-soft:#e6effc;--gold:#ffc933;--gold-soft:#fff1c9;--gold-ink:#7a4b00;--red:#b3264a;--green:#13794a;--green-soft:#e3f6ec;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#151f33;--fg:#e8eef8;--muted:#98a8c2;--line:#27354f;--navy:#13306a;--blue:#8dbcff;--blue-soft:#1b3157;--gold:#ffc933;--gold-soft:#443512;--gold-ink:#ffd976;--red:#ff91aa;--green:#6fdba2;--green-soft:#17382a;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--navy);color:#fff;padding:18px 16px 16px;border-bottom:4px solid var(--gold)}
+.wrap{max-width:1100px;margin:0 auto}
+header .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:1.3rem;flex:1 1 auto}
+header small{display:block;font-weight:400;opacity:.8;font-size:.82rem}
+header a,header button{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:7px 12px;border-radius:8px;font:inherit;font-size:.9rem;text-decoration:none;cursor:pointer}
+main.wrap{padding:18px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap;align-items:center}
+.tabs button{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grow{flex:1}
+.status{color:var(--muted);font-size:.9rem;margin:6px 0}
+.err{color:var(--red)}
+.field{display:grid;gap:4px;margin:0 0 10px}
+.field label{font-size:.85rem;color:var(--muted)}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.primary{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:10px;padding:10px 18px;min-height:44px}
+.ghost{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 6px}
+.days label{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:8px 0;font-size:.9rem;cursor:pointer}
+.days input{width:20px;height:20px;min-height:0;padding:0;margin:0}
+.days label:has(input:checked){background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.wk div{border:1px solid var(--line);border-radius:10px;padding:8px 2px}
+.wk b{display:block;font-size:1.25rem}
+.wk span{color:var(--muted);font-size:.82rem}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pl{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;text-align:left;display:grid;gap:4px;min-height:84px}
+.pl b{font-size:1.02rem}
+.pl small{color:var(--muted)}
+.pl .dd{display:flex;gap:3px;flex-wrap:wrap}
+.pl .dd i{font-style:normal;font-size:.75rem;background:var(--green-soft);color:var(--green);border-radius:6px;padding:0 5px}
+.pl.empty{border-style:dashed}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.82rem;cursor:pointer;user-select:none}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+td button{background:none;border:0;padding:0;text-align:left;font-weight:600;color:var(--blue)}
+.g{background:var(--blue-soft);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:.9rem}
+.g b{color:var(--blue)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--card);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,10,25,.55)}
+dialog h3{margin:0 0 4px}
+dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+[hidden]{display:none!important}
+#login{max-width:420px;margin:40px auto}
+@media (max-width:520px){.three{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>球员资料 <small>一中男排 · 只有教练看得到</small></h1>
+  <a href="index.html">返回日历</a>
+  <button type="button" id="out" hidden>登出</button>
+</div></header>
+<main class="wrap">
+
+<section class="card" id="login" hidden>
+  <h2>教练登入</h2>
+  <form id="lform">
+    <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <p class="status err" id="lerr" role="alert"></p>
+    <button class="primary" type="submit" id="lgo">登入</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <div class="tabs" id="tabs">
+    <button type="button" data-v="cards" aria-selected="true">球员卡</button>
+    <button type="button" data-v="table" aria-selected="false">数据表</button>
+    <span class="grow"></span>
+    <button type="button" class="ghost" id="exp">导出 CSV</button>
+  </div>
+  <p class="status" id="msg" role="status"></p>
+  <div class="card">
+    <h2>每个星期几能来练球</h2>
+    <div class="wk" id="wk"></div>
+    <p class="status" id="wkn"></p>
+  </div>
+  <div id="vcards"><div class="list" id="list"></div></div>
+  <div id="vtable" hidden><div class="card tbl"><table id="tbl"></table></div><p class="status">点表头排序；点名字打开资料。弹跳 = 摸高 − 站立摸高。</p></div>
+</div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="form">
+  <h3 id="dt"></h3>
+  <h4>基本资料</h4>
+  <div class="three">
+    <div class="field"><label for="f-age">年龄</label><input id="f-age" type="number" min="5" max="30" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="f-class">班级</label><input id="f-class" maxlength="20" placeholder="例如 高二理1"></div>
+    <div class="field"><label for="f-no">班号</label><input id="f-no" maxlength="10" inputmode="numeric"></div>
+  </div>
+  <div class="field"><label for="f-sid">学号</label><input id="f-sid" maxlength="30"></div>
+  <h4>身体数据（厘米）</h4>
+  <div class="three">
+    <div class="field"><label for="f-h">身高</label><input id="f-h" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="field"><label for="f-arm">臂展</label><input id="f-arm" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="field"><label for="f-sr">站立摸高</label><input id="f-sr" type="number" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="three">
+    <div class="field"><label for="f-jr">原地摸高</label><input id="f-jr" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="field"><label for="f-ar">助跑摸高</label><input id="f-ar" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="field"><label for="f-br">拦网摸高</label><input id="f-br" type="number" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="g" id="calc"></div>
+  <h4>每个星期能出席练球的日子</h4>
+  <div class="days" id="days"></div>
+  <div class="field"><label for="f-n">备注（最多 500 字）</label><textarea id="f-n" maxlength="500" placeholder="位置、惯用手、需要注意的事"></textarea></div>
+  <p class="status err" id="ferr" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost" id="fcancel">取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
+
+<script>
+const SB_URL = 'https://ihfgmukwbjnbutqeuiuj.supabase.co';
+const SB_KEY = 'sb_publishable_cYoSqgMQJSwYgUC-Tsvwng_fkTkFck4';
+const base = SB_URL.replace(/\/$/, '');
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
+let session = store.get('vb-pro-session'), roster = [], prof = {}, view = 'cards', sortKey = 'name', sortDir = 1, cur = null;
+
+const fail = (code, extra) => Object.assign(new Error(code), {code}, extra);
+async function api(path, opt = {}, tok) {
+  const headers = {apikey: SB_KEY, 'Content-Type': 'application/json', ...(opt.headers || {})};
+  if (tok) headers.Authorization = 'Bearer ' + tok;
+  const r = await fetch(base + path, {...opt, headers});
+  if (!r.ok) { const b = await r.json().catch(() => ({})); throw fail('http', {status: r.status, detail: b.message || ''}) }
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function setSession(a) {
+  session = a ? {access: a.access_token, refresh: a.refresh_token, exp: Date.now() + a.expires_in * 1000} : null;
+  store.set('vb-pro-session', session);
+}
+let refreshing = null;
+async function token() {
+  if (!session) throw fail('login');
+  if (Date.now() > session.exp - 60000) {
+    refreshing = refreshing || api('/auth/v1/token?grant_type=refresh_token', {method: 'POST', body: JSON.stringify({refresh_token: session.refresh})})
+      .then(setSession, e => { if (e.status >= 400 && e.status < 500) { setSession(null); throw fail('login') } throw e }).finally(() => refreshing = null);
+    await refreshing;
+  }
+  return session.access;
+}
+const rest = async (p, o) => api(p, o, await token());
+const say = (t, bad) => { const m = $('msg'); m.textContent = t || ''; m.className = 'status' + (bad ? ' err' : '') };
+const num = v => v === '' || v == null ? null : +v;
+const diff = (a, b) => a == null || b == null ? null : Math.round((a - b) * 10) / 10;
+const fmt = v => v == null ? '–' : String(Math.round(v * 10) / 10);
+
+async function loadAll() {
+  say('读取中…');
+  try {
+    const [r, p] = await Promise.all([
+      rest('/rest/v1/rpc/roster_list', {method: 'POST', body: '{}'}),
+      rest('/rest/v1/player_profiles?select=*&limit=2000')
+    ]);
+    roster = r.filter(x => x.active); prof = {}; p.forEach(x => prof[x.player_id] = x); say(''); return true;
+  } catch (e) {
+    if (e.code === 'login' || e.status === 401) { showLogin('登入过期，请重新登入'); return false }
+    if (e.status === 403 || /not_coach/.test(e.detail || '')) { setSession(null); showLogin('只有教练账号可以看这一页'); return false }
+    say('读取失败，请再试一次（要先在 Supabase 执行 profiles.sql）', true); return false;
+  }
+}
+const P = pid => prof[pid] || {};
+const stats = pid => { const p = P(pid); return {jump: diff(p.jump_reach_cm, p.standing_reach_cm), appr: diff(p.approach_reach_cm, p.standing_reach_cm), blk: diff(p.block_reach_cm, p.standing_reach_cm)} };
+
+function renderWeek() {
+  const wk = $('wk'); wk.textContent = '';
+  const set = roster.filter(r => (P(r.pid).weekdays || []).length);
+  for (let d = 1; d <= 7; d++) {
+    const n = set.filter(r => P(r.pid).weekdays.includes(d)).length, b = el('div'); b.append(el('b', '', n), el('span', '', '周' + DAYS[d - 1])); wk.append(b);
+  }
+  $('wkn').textContent = set.length < roster.length ? '还有 ' + (roster.length - set.length) + ' 人没填出席日子，不计入上面的人数。' : '全部 ' + roster.length + ' 人都填了。';
+}
+function renderCards() {
+  const box = $('list'); box.textContent = '';
+  roster.forEach(r => {
+    const p = P(r.pid), has = prof[r.pid], b = el('button', 'pl' + (has ? '' : ' empty')); b.type = 'button';
+    b.append(el('b', '', r.pname), el('small', '', has ? [p.class_name, p.class_no && p.class_no + '号', p.age && p.age + '岁'].filter(Boolean).join(' · ') || '资料未填完' : '还没填资料'),
+      el('small', '', has && p.height_cm != null ? '身高 ' + fmt(p.height_cm) + ' cm' + (p.block_reach_cm != null ? ' · 拦网 ' + fmt(p.block_reach_cm) : '') : ''));
+    const dd = el('div', 'dd'); (p.weekdays || []).forEach(d => dd.append(el('i', '', '周' + DAYS[d - 1]))); b.append(dd);
+    b.onclick = () => openForm(r); box.append(b);
+  });
+}
+const COLS = [['name', '名字', r => r.pname], ['age', '年龄', r => P(r.pid).age], ['cls', '班级', r => P(r.pid).class_name], ['no', '班号', r => P(r.pid).class_no], ['sid', '学号', r => P(r.pid).student_id],
+  ['h', '身高', r => P(r.pid).height_cm], ['arm', '臂展', r => P(r.pid).arm_span_cm], ['sr', '站立摸高', r => P(r.pid).standing_reach_cm],
+  ['jr', '原地摸高', r => P(r.pid).jump_reach_cm], ['ar', '助跑摸高', r => P(r.pid).approach_reach_cm], ['br', '拦网摸高', r => P(r.pid).block_reach_cm],
+  ['j', '原地弹跳', r => stats(r.pid).jump], ['a', '助跑弹跳', r => stats(r.pid).appr], ['bl', '拦网弹跳', r => stats(r.pid).blk],
+  ['wd', '出席日', r => (P(r.pid).weekdays || []).map(d => DAYS[d - 1]).join('')]];
+function renderTable() {
+  const t = $('tbl'); t.textContent = '';
+  const col = COLS.find(c => c[0] === sortKey) || COLS[0];
+  const rows = [...roster].sort((a, b) => { const x = col[2](a), y = col[2](b); if (x == null || x === '') return 1; if (y == null || y === '') return -1; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'zh')) * sortDir });
+  const hr = el('tr'); COLS.forEach(c => { const th = el('th', '', c[1] + (c[0] === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : '')); th.onclick = () => { sortDir = sortKey === c[0] ? -sortDir : 1; sortKey = c[0]; renderTable() }; hr.append(th) });
+  const hd = el('thead'); hd.append(hr); t.append(hd);
+  const tb = el('tbody');
+  rows.forEach(r => { const tr = el('tr'); COLS.forEach((c, i) => { const v = c[2](r), td = el('td'); if (i === 0) { const b = el('button', '', v); b.type = 'button'; b.onclick = () => openForm(r); td.append(b) } else td.textContent = typeof v === 'number' ? fmt(v) : v || '–'; tr.append(td) }); tb.append(tr) });
+  t.append(tb);
+}
+function renderAll() { renderWeek(); view === 'cards' ? renderCards() : renderTable(); $('vcards').hidden = view !== 'cards'; $('vtable').hidden = view !== 'table' }
+
+/* ---------- 编辑 ---------- */
+const F = {age: 'f-age', cls: 'f-class', no: 'f-no', sid: 'f-sid', h: 'f-h', arm: 'f-arm', sr: 'f-sr', jr: 'f-jr', ar: 'f-ar', br: 'f-br', n: 'f-n'};
+function calc() {
+  const sr = num($('f-sr').value), j = diff(num($('f-jr').value), sr), a = diff(num($('f-ar').value), sr), b = diff(num($('f-br').value), sr), h = num($('f-h').value), arm = num($('f-arm').value);
+  $('calc').textContent = '';
+  $('calc').append('原地弹跳 ', el('b', '', fmt(j)), '　助跑弹跳 ', el('b', '', fmt(a)), '　拦网弹跳 ', el('b', '', fmt(b)), '　臂展 − 身高 ', el('b', '', fmt(diff(arm, h))));
+}
+function openForm(r) {
+  cur = r; const p = P(r.pid);
+  $('dt').textContent = r.pname;
+  $('f-age').value = p.age ?? ''; $('f-class').value = p.class_name || ''; $('f-no').value = p.class_no || ''; $('f-sid').value = p.student_id || '';
+  $('f-h').value = p.height_cm ?? ''; $('f-arm').value = p.arm_span_cm ?? ''; $('f-sr').value = p.standing_reach_cm ?? '';
+  $('f-jr').value = p.jump_reach_cm ?? ''; $('f-ar').value = p.approach_reach_cm ?? ''; $('f-br').value = p.block_reach_cm ?? ''; $('f-n').value = p.notes || '';
+  const box = $('days'); box.textContent = '';
+  DAYS.forEach((d, i) => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = i + 1; c.checked = (p.weekdays || []).includes(i + 1); l.append(c, el('span', '', '周' + d)); box.append(l) });
+  $('ferr').textContent = ''; calc(); $('dlg').showModal();
+}
+['f-h', 'f-arm', 'f-sr', 'f-jr', 'f-ar', 'f-br'].forEach(i => $(i).oninput = calc);
+$('fcancel').onclick = () => $('dlg').close();
+$('form').onsubmit = async ev => {
+  ev.preventDefault();
+  const body = {
+    player_id: cur.pid, age: num($('f-age').value), class_name: $('f-class').value.trim(), class_no: $('f-no').value.trim(), student_id: $('f-sid').value.trim(),
+    height_cm: num($('f-h').value), arm_span_cm: num($('f-arm').value), standing_reach_cm: num($('f-sr').value), jump_reach_cm: num($('f-jr').value), approach_reach_cm: num($('f-ar').value), block_reach_cm: num($('f-br').value),
+    weekdays: [...document.querySelectorAll('#days input:checked')].map(c => +c.value), notes: $('f-n').value.trim()
+  };
+  try {
+    await rest('/rest/v1/player_profiles?on_conflict=player_id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(body)});
+    prof[cur.pid] = body; $('dlg').close(); renderAll();
+  } catch (e) { $('ferr').textContent = e.status === 400 ? '有数字超出合理范围，请检查' : e.status === 401 || e.status === 403 ? '没有权限或登入过期，请重新登入' : '保存失败，请再试一次' }
+};
+
+/* ---------- 其他 ---------- */
+$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); renderAll() };
+const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"' }).join(',')).join('\r\n');
+$('exp').onclick = () => {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([csv([COLS.map(c => c[1]).concat('备注'), ...roster.map(r => COLS.map(c => c[2](r)).concat(P(r.pid).notes || ''))])], {type: 'text/csv;charset=utf-8'}));
+  a.download = '球员资料.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+function showLogin(m) { $('app').hidden = true; $('out').hidden = true; $('login').hidden = false; $('lerr').textContent = m || '' }
+async function enter() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; if (await loadAll()) renderAll() }
+$('lform').onsubmit = async ev => {
+  ev.preventDefault(); $('lerr').textContent = ''; $('lgo').disabled = true;
+  try { setSession(await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: $('em').value.trim(), password: $('pw').value})})); $('pw').value = ''; await enter() }
+  catch (e) { $('lerr').textContent = e.status === 400 ? 'Email 或密码不对' : '登入失败，请再试一次' }
+  $('lgo').disabled = false;
+};
+$('out').onclick = () => { setSession(null); roster = []; prof = {}; showLogin('') };
+session ? enter() : showLogin('');
+</script>
+</body>
+</html>
