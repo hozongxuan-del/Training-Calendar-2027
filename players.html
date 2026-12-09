@@ -26,6 +26,10 @@ button{cursor:pointer}
 .tabs button{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;min-height:40px}
 .tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .grow{flex:1}
+.tabs button.primary{background:var(--navy);color:#fff;border-color:var(--navy);border-radius:10px}
+.tabs button.ghost{border-radius:10px;padding:8px 14px}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .status{color:var(--muted);font-size:.9rem;margin:6px 0}
 .err{color:var(--red)}
 .field{display:grid;gap:4px;margin:0 0 10px}
@@ -64,6 +68,23 @@ dialog::backdrop{background:rgba(5,10,25,.55)}
 dialog h3{margin:0 0 4px}
 dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+
+.sess{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:0 0 10px}
+.sess .field{margin:0;flex:1 1 160px}
+.grid th{cursor:default;position:static}
+.grid thead th{position:sticky;top:0;background:var(--card)}
+.grid thead th:first-child{z-index:3}
+.grid td input{width:82px;min-height:38px;padding:6px 8px;text-align:right}
+.grid td.avg,.grid td.chg{font-weight:600}
+.grid tr.grp th{color:var(--fg);background:var(--blue-soft);font-size:.8rem}
+.up{color:var(--green)}.down{color:var(--red)}
+.hist td:first-child{font-weight:600}
+.hist small{display:block;font-size:.72rem;color:var(--muted)}
+.hist small.up{color:var(--green)}.hist small.down{color:var(--red)}
+.hist tr.sub td{background:var(--blue-soft)}
+.chart{width:100%;height:auto;display:block;margin-top:6px}
+.chart .ax{stroke:var(--line)}.chart .ln{fill:none;stroke:var(--blue);stroke-width:2.5}.chart .pt{fill:var(--blue)}.chart text{fill:var(--muted);font-size:10px}
+.warn{background:var(--gold-soft);color:var(--gold-ink);border-radius:10px;padding:8px 12px;font-size:.9rem;margin:0 0 10px}
 [hidden]{display:none!important}
 #login{max-width:420px;margin:40px auto}
 @media (max-width:520px){.three{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
@@ -91,8 +112,11 @@ dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
   <div class="tabs" id="tabs">
     <button type="button" data-v="cards" aria-selected="true">球员卡</button>
     <button type="button" data-v="table" aria-selected="false">数据表</button>
+    <button type="button" data-v="test" aria-selected="false">测试记录</button>
     <span class="grow"></span>
-    <button type="button" class="ghost" id="exp">导出 CSV</button>
+    <button type="button" class="primary" id="addp">＋ 新增球员</button>
+    <button type="button" class="ghost" id="exp">导出资料 CSV</button>
+    <button type="button" class="ghost" id="exp2">导出测试 CSV</button>
   </div>
   <p class="status" id="msg" role="status"></p>
   <div class="card">
@@ -101,12 +125,31 @@ dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
     <p class="status" id="wkn"></p>
   </div>
   <div id="vcards"><div class="list" id="list"></div></div>
+  <div id="vtest" hidden>
+    <div class="card">
+      <div class="tabs" style="margin-bottom:8px"><b>测试日</b><span class="grow"></span><button type="button" class="ghost" id="newsess">＋ 新增测试日</button></div>
+      <div class="chips" id="schips" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px"></div>
+      <p class="status" id="snone" hidden>还没有测试日。建议约每 2 个月测一次，按「＋ 新增测试日」开始。</p>
+      <div id="sbox" hidden>
+        <div class="sess">
+          <div class="field"><label for="s-label">名称</label><input id="s-label" maxlength="40" placeholder="例如 第 2 次测试"></div>
+          <div class="field"><label for="s-note">备注（测试方式、场地）</label><input id="s-note" maxlength="200" placeholder="例如 力量全部测 1RM"></div>
+          <button type="button" class="ghost danger" id="sdel">删除这次测试</button>
+        </div>
+        <div class="warn" id="dirty" hidden>有还没保存的修改</div>
+        <div class="tbl"><table class="grid" id="gtbl"></table></div>
+        <div class="acts" style="justify-content:flex-start"><button type="button" class="primary" id="gsave">保存这次测试</button><button type="button" class="ghost" id="gadd">＋ 自订项目</button><span class="status" id="gmsg" role="status"></span></div>
+        <p class="status">格子里灰色数字是上一次的成绩。没测的格子留空即可。力量请统一用同一种记法（例如 1RM），保加利亚分腿蹲写清是单腿负重。</p>
+      </div>
+    </div>
+  </div>
   <div id="vtable" hidden><div class="card tbl"><table id="tbl"></table></div><p class="status">点表头排序；点名字打开资料。弹跳 = 摸高 − 站立摸高。</p></div>
 </div>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="form">
-  <h3 id="dt"></h3>
+  <h3>球员资料</h3>
+  <div class="field"><label for="f-name">名字</label><input id="f-name" maxlength="30" required></div>
   <h4>基本资料</h4>
   <div class="three">
     <div class="field"><label for="f-age">年龄</label><input id="f-age" type="number" min="5" max="30" step="1" inputmode="numeric"></div>
@@ -114,24 +157,39 @@ dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
     <div class="field"><label for="f-no">班号</label><input id="f-no" maxlength="10" inputmode="numeric"></div>
   </div>
   <div class="field"><label for="f-sid">学号</label><input id="f-sid" maxlength="30"></div>
-  <h4>身体数据（厘米）</h4>
-  <div class="three">
-    <div class="field"><label for="f-h">身高</label><input id="f-h" type="number" step="0.1" inputmode="decimal"></div>
-    <div class="field"><label for="f-arm">臂展</label><input id="f-arm" type="number" step="0.1" inputmode="decimal"></div>
-    <div class="field"><label for="f-sr">站立摸高</label><input id="f-sr" type="number" step="0.1" inputmode="decimal"></div>
-  </div>
-  <div class="three">
-    <div class="field"><label for="f-jr">原地摸高</label><input id="f-jr" type="number" step="0.1" inputmode="decimal"></div>
-    <div class="field"><label for="f-ar">助跑摸高</label><input id="f-ar" type="number" step="0.1" inputmode="decimal"></div>
-    <div class="field"><label for="f-br">拦网摸高</label><input id="f-br" type="number" step="0.1" inputmode="decimal"></div>
-  </div>
-  <div class="g" id="calc"></div>
+  <h4>最新测试</h4>
+  <div class="g" id="latest"></div>
   <h4>每个星期能出席练球的日子</h4>
   <div class="days" id="days"></div>
   <div class="field"><label for="f-n">备注（最多 500 字）</label><textarea id="f-n" maxlength="500" placeholder="位置、惯用手、需要注意的事"></textarea></div>
   <p class="status err" id="ferr" role="alert"></p>
-  <div class="acts"><button type="button" class="ghost" id="fcancel">取消</button><button type="submit" class="primary">保存</button></div>
+  <div class="acts"><button type="button" class="ghost" id="fhist">测试历史</button><button type="button" class="ghost danger" id="fremove">移除球员</button><span class="grow"></span><button type="button" class="ghost" id="fcancel">取消</button><button type="submit" class="primary">保存</button></div>
 </form></dialog>
+
+<dialog id="adlg"><form method="dialog" id="aform">
+  <h3>新增球员</h3>
+  <div class="field"><label for="a-name">名字</label><input id="a-name" maxlength="30" required autocomplete="off"></div>
+  <p class="status">按保存后会直接打开他的资料，让你填班级、学号和每周能来的日子。新球员也会出现在日历的考勤名单里。</p>
+  <p class="status err" id="aerr" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost" id="acancel">取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
+
+<dialog id="sdlg"><form method="dialog" id="sform">
+  <h3>新增测试日</h3>
+  <div class="field"><label for="n-date">日期</label><input id="n-date" type="date" required></div>
+  <div class="field"><label for="n-label">名称</label><input id="n-label" maxlength="40"></div>
+  <p class="status">默认是上一次测试之后 2 个月。</p>
+  <p class="status err" id="nerr" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost" id="ncancel">取消</button><button type="submit" class="primary">建立</button></div>
+</form></dialog>
+
+<dialog id="hdlg"><div>
+  <h3 id="ht"></h3>
+  <div class="tbl"><table class="hist" id="htbl"></table></div>
+  <div class="field" style="margin-top:12px"><label for="hsel">看变化曲线</label><select id="hsel"></select></div>
+  <div id="hchart"></div>
+  <div class="acts"><button type="button" class="primary" id="hclose">关闭</button></div>
+</div></dialog>
 
 <script>
 const SB_URL = 'https://ihfgmukwbjnbutqeuiuj.supabase.co';
@@ -141,7 +199,14 @@ const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
-let session = store.get('vb-pro-session'), roster = [], prof = {}, view = 'cards', sortKey = 'name', sortDir = 1, cur = null;
+const FIXED = [
+  ['weight_kg', '体重', 'kg', 0], ['height_cm', '身高', 'cm', 0], ['arm_span_cm', '臂展', 'cm', 0], ['standing_reach_cm', '站立摸高', 'cm', 0],
+  ['jump_reach_cm', '原地摸高', 'cm', 0], ['approach_reach_cm', '助跑摸高', 'cm', 0], ['block_reach_cm', '拦网摸高', 'cm', 0],
+  ['squat_kg', '深蹲', 'kg', 1], ['deadlift_kg', '硬拉', 'kg', 1], ['bench_kg', '卧推', 'kg', 1], ['bulgarian_kg', '保加利亚分腿蹲', 'kg', 1],
+  ['clean_kg', '高翻', 'kg', 1], ['press_kg', '站姿推举', 'kg', 1], ['pullups', '引体向上', '次', 1]];
+const FK = FIXED.map(f => f[0]), LABEL = Object.fromEntries(FIXED.map(f => [f[0], f[1]]));
+let session = store.get('vb-pro-session'), roster = [], prof = {}, sessions = [], meas = {}, added = [];
+let view = 'cards', sortKey = 'name', sortDir = 1, cur = null, curSess = null, draft = {}, dirty = new Set(), allRoster = [];
 
 const fail = (code, extra) => Object.assign(new Error(code), {code}, extra);
 async function api(path, opt = {}, tok) {
@@ -167,49 +232,64 @@ async function token() {
 }
 const rest = async (p, o) => api(p, o, await token());
 const say = (t, bad) => { const m = $('msg'); m.textContent = t || ''; m.className = 'status' + (bad ? ' err' : '') };
-const num = v => v === '' || v == null ? null : +v;
+const num = v => v === '' || v == null || isNaN(+v) ? null : +v;
 const diff = (a, b) => a == null || b == null ? null : Math.round((a - b) * 10) / 10;
 const fmt = v => v == null ? '–' : String(Math.round(v * 10) / 10);
+const sd = d => d.slice(2).replace(/-/g, '/');
+const why = e => e.status === 401 ? '登入过期，请重新登入' : e.status === 403 ? '没有权限' : e.status === 400 ? '有数字超出合理范围或名字重复，请检查' : '保存失败，请再试一次';
 
 async function loadAll() {
   say('读取中…');
   try {
-    const [r, p] = await Promise.all([
+    const [r, p, s, m] = await Promise.all([
       rest('/rest/v1/rpc/roster_list', {method: 'POST', body: '{}'}),
-      rest('/rest/v1/player_profiles?select=*&limit=2000')
+      rest('/rest/v1/player_profiles?select=*&limit=2000'),
+      rest('/rest/v1/test_sessions?select=*&order=test_date&limit=500'),
+      rest('/rest/v1/player_measurements?select=*&limit=5000')
     ]);
-    roster = r.filter(x => x.active); prof = {}; p.forEach(x => prof[x.player_id] = x); say(''); return true;
+    allRoster = r; roster = r.filter(x => x.active); prof = {}; p.forEach(x => prof[x.player_id] = x);
+    sessions = s; meas = {}; m.forEach(x => { x.extra = x.extra || {}; FK.forEach(k => { if (x[k] != null) x[k] = +x[k] }); meas[x.player_id + '|' + x.test_date] = x });
+    if (!sessions.some(x => x.test_date === curSess)) curSess = sessions.length ? sessions[sessions.length - 1].test_date : null;
+    say(''); return true;
   } catch (e) {
     if (e.code === 'login' || e.status === 401) { showLogin('登入过期，请重新登入'); return false }
     if (e.status === 403 || /not_coach/.test(e.detail || '')) { setSession(null); showLogin('只有教练账号可以看这一页'); return false }
-    say('读取失败，请再试一次（要先在 Supabase 执行 profiles.sql）', true); return false;
+    say('读取失败。请确认已在 Supabase 执行 profiles.sql 和 measurements.sql，然后再试一次', true); return false;
   }
 }
 const P = pid => prof[pid] || {};
-const stats = pid => { const p = P(pid); return {jump: diff(p.jump_reach_cm, p.standing_reach_cm), appr: diff(p.approach_reach_cm, p.standing_reach_cm), blk: diff(p.block_reach_cm, p.standing_reach_cm)} };
+const rec = (pid, d) => meas[pid + '|' + d];
+const sessAsc = () => sessions.map(s => s.test_date);
+function latest(pid, k) { const ds = sessAsc().reverse(); for (const d of ds) { const r = rec(pid, d); if (r && r[k] != null) return r[k] } return null }
+const derive = r => r ? {jump: diff(r.jump_reach_cm, r.standing_reach_cm), appr: diff(r.approach_reach_cm, r.standing_reach_cm), blk: diff(r.block_reach_cm, r.standing_reach_cm),
+  sq: r.squat_kg != null && r.weight_kg ? Math.round(r.squat_kg / r.weight_kg * 100) / 100 : null, dl: r.deadlift_kg != null && r.weight_kg ? Math.round(r.deadlift_kg / r.weight_kg * 100) / 100 : null, bp: r.bench_kg != null && r.weight_kg ? Math.round(r.bench_kg / r.weight_kg * 100) / 100 : null} : {};
+function latestStat(pid) {   // 用最新一次有数据的测试算弹跳
+  for (const d of sessAsc().reverse()) { const r = rec(pid, d); if (r && (r.standing_reach_cm != null)) return derive(r) }
+  return {};
+}
+const customNames = () => { const set = new Set(added); Object.values(meas).forEach(r => Object.keys(r.extra || {}).forEach(k => set.add(k))); return [...set].sort() };
 
+/* ---------- 球员卡 / 数据表 ---------- */
 function renderWeek() {
   const wk = $('wk'); wk.textContent = '';
   const set = roster.filter(r => (P(r.pid).weekdays || []).length);
-  for (let d = 1; d <= 7; d++) {
-    const n = set.filter(r => P(r.pid).weekdays.includes(d)).length, b = el('div'); b.append(el('b', '', n), el('span', '', '周' + DAYS[d - 1])); wk.append(b);
-  }
-  $('wkn').textContent = set.length < roster.length ? '还有 ' + (roster.length - set.length) + ' 人没填出席日子，不计入上面的人数。' : '全部 ' + roster.length + ' 人都填了。';
+  for (let d = 1; d <= 7; d++) { const n = set.filter(r => P(r.pid).weekdays.includes(d)).length, b = el('div'); b.append(el('b', '', n), el('span', '', '周' + DAYS[d - 1])); wk.append(b) }
+  $('wkn').textContent = !roster.length ? '还没有球员，按「＋ 新增球员」开始。' : set.length < roster.length ? '还有 ' + (roster.length - set.length) + ' 人没填出席日子，不计入上面的人数。' : '全部 ' + roster.length + ' 人都填了。';
 }
 function renderCards() {
   const box = $('list'); box.textContent = '';
   roster.forEach(r => {
-    const p = P(r.pid), has = prof[r.pid], b = el('button', 'pl' + (has ? '' : ' empty')); b.type = 'button';
-    b.append(el('b', '', r.pname), el('small', '', has ? [p.class_name, p.class_no && p.class_no + '号', p.age && p.age + '岁'].filter(Boolean).join(' · ') || '资料未填完' : '还没填资料'),
-      el('small', '', has && p.height_cm != null ? '身高 ' + fmt(p.height_cm) + ' cm' + (p.block_reach_cm != null ? ' · 拦网 ' + fmt(p.block_reach_cm) : '') : ''));
+    const p = P(r.pid), has = prof[r.pid] || sessions.some(s => rec(r.pid, s.test_date)), b = el('button', 'pl' + (has ? '' : ' empty')); b.type = 'button';
+    const h = latest(r.pid, 'height_cm'), bl = latest(r.pid, 'block_reach_cm');
+    b.append(el('b', '', r.pname), el('small', '', prof[r.pid] ? [p.class_name, p.class_no && p.class_no + '号', p.age && p.age + '岁'].filter(Boolean).join(' · ') || '资料未填完' : '还没填资料'),
+      el('small', '', h != null ? '身高 ' + fmt(h) + ' cm' + (bl != null ? ' · 拦网 ' + fmt(bl) : '') : ''));
     const dd = el('div', 'dd'); (p.weekdays || []).forEach(d => dd.append(el('i', '', '周' + DAYS[d - 1]))); b.append(dd);
     b.onclick = () => openForm(r); box.append(b);
   });
 }
 const COLS = [['name', '名字', r => r.pname], ['age', '年龄', r => P(r.pid).age], ['cls', '班级', r => P(r.pid).class_name], ['no', '班号', r => P(r.pid).class_no], ['sid', '学号', r => P(r.pid).student_id],
-  ['h', '身高', r => P(r.pid).height_cm], ['arm', '臂展', r => P(r.pid).arm_span_cm], ['sr', '站立摸高', r => P(r.pid).standing_reach_cm],
-  ['jr', '原地摸高', r => P(r.pid).jump_reach_cm], ['ar', '助跑摸高', r => P(r.pid).approach_reach_cm], ['br', '拦网摸高', r => P(r.pid).block_reach_cm],
-  ['j', '原地弹跳', r => stats(r.pid).jump], ['a', '助跑弹跳', r => stats(r.pid).appr], ['bl', '拦网弹跳', r => stats(r.pid).blk],
+  ...FIXED.map(f => [f[0], f[1], r => latest(r.pid, f[0])]),
+  ['j', '原地弹跳', r => latestStat(r.pid).jump], ['a', '助跑弹跳', r => latestStat(r.pid).appr], ['bl', '拦网弹跳', r => latestStat(r.pid).blk],
   ['wd', '出席日', r => (P(r.pid).weekdays || []).map(d => DAYS[d - 1]).join('')]];
 function renderTable() {
   const t = $('tbl'); t.textContent = '';
@@ -221,56 +301,211 @@ function renderTable() {
   rows.forEach(r => { const tr = el('tr'); COLS.forEach((c, i) => { const v = c[2](r), td = el('td'); if (i === 0) { const b = el('button', '', v); b.type = 'button'; b.onclick = () => openForm(r); td.append(b) } else td.textContent = typeof v === 'number' ? fmt(v) : v || '–'; tr.append(td) }); tb.append(tr) });
   t.append(tb);
 }
-function renderAll() { renderWeek(); view === 'cards' ? renderCards() : renderTable(); $('vcards').hidden = view !== 'cards'; $('vtable').hidden = view !== 'table' }
 
-/* ---------- 编辑 ---------- */
-const F = {age: 'f-age', cls: 'f-class', no: 'f-no', sid: 'f-sid', h: 'f-h', arm: 'f-arm', sr: 'f-sr', jr: 'f-jr', ar: 'f-ar', br: 'f-br', n: 'f-n'};
-function calc() {
-  const sr = num($('f-sr').value), j = diff(num($('f-jr').value), sr), a = diff(num($('f-ar').value), sr), b = diff(num($('f-br').value), sr), h = num($('f-h').value), arm = num($('f-arm').value);
-  $('calc').textContent = '';
-  $('calc').append('原地弹跳 ', el('b', '', fmt(j)), '　助跑弹跳 ', el('b', '', fmt(a)), '　拦网弹跳 ', el('b', '', fmt(b)), '　臂展 − 身高 ', el('b', '', fmt(diff(arm, h))));
+/* ---------- 测试记录 ---------- */
+const addMonths = (d, n) => { const [y, m, dd] = d.split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + n, dd)); return x.toISOString().slice(0, 10) };
+const todayMY = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Kuching'}).format(new Date());
+function prevSessionOf(d) { const a = sessAsc().filter(x => x < d); return a.length ? a[a.length - 1] : null }
+function prevVal(pid, k, d) {
+  const ds = sessAsc().filter(x => x < d).reverse();
+  for (const x of ds) { const r = rec(pid, x); if (!r) continue; const v = FK.includes(k) ? r[k] : r.extra && r.extra[k]; if (v != null) return v }
+  return null;
+}
+function buildDraft() {
+  draft = {}; dirty = new Set(); const cs = customNames();
+  roster.forEach(r => { const m = rec(r.pid, curSess), o = {}; FK.forEach(k => o[k] = m && m[k] != null ? String(m[k]) : ''); cs.forEach(k => o[k] = m && m.extra && m.extra[k] != null ? String(m.extra[k]) : ''); draft[r.pid] = o });
+}
+function renderChips() {
+  const box = $('schips'); box.textContent = '';
+  [...sessions].reverse().forEach(s => { const b = el('button', 'chip', sd(s.test_date) + (s.label ? ' ' + s.label : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(s.test_date === curSess)); b.onclick = () => { if (dirty.size && !confirm('有还没保存的修改，要放弃吗？')) return; curSess = s.test_date; buildDraft(); renderTest() }; box.append(b) });
+}
+function stat(vals) { const v = vals.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }
+function renderFoot() {
+  const f = $('gtbl').querySelector('tfoot'); if (!f) return; f.textContent = '';
+  const cs = customNames(), keys = [...FK, ...cs], prev = prevSessionOf(curSess);
+  const a = el('tr'), c = el('tr'); a.append(el('td', '', '平均')); c.append(el('td', '', prev ? '较上次变化' : '较上次变化（无）'));
+  keys.forEach(k => {
+    const vals = roster.map(r => num(draft[r.pid][k])), m = stat(vals); a.append(el('td', 'avg', m == null ? '–' : fmt(m)));
+    const dd = roster.map(r => { const n = num(draft[r.pid][k]), o = prev ? prevVal(r.pid, k, curSess) : null; return n != null && o != null ? n - o : null }), x = stat(dd);
+    const td = el('td', 'chg' + (x == null || k === 'weight_kg' || !FK.includes(k) ? '' : x > 0 ? ' up' : x < 0 ? ' down' : ''), x == null ? '–' : (x > 0 ? '+' : '') + fmt(x)); c.append(td);
+  });
+  f.append(a, c);
+}
+function renderTest() {
+  renderChips();
+  const none = !sessions.length; $('snone').hidden = !none; $('sbox').hidden = none; $('dirty').hidden = !dirty.size;
+  if (none) return;
+  const s = sessions.find(x => x.test_date === curSess); $('s-label').value = s.label || ''; $('s-note').value = s.note || '';
+  const t = $('gtbl'); t.textContent = ''; const cs = customNames();
+  const g = el('tr', 'grp'); g.append(el('th')); const g1 = el('th', '', '身体数据'); g1.colSpan = 7; const g2 = el('th', '', '力量'); g2.colSpan = 7; g.append(g1, g2); if (cs.length) { const g3 = el('th', '', '自订项目'); g3.colSpan = cs.length; g.append(g3) }
+  const h = el('tr'); h.append(el('th', '', '球员')); FIXED.forEach(f => h.append(el('th', '', f[1] + '\n(' + f[2] + ')'))); cs.forEach(k => h.append(el('th', '', k)));
+  const th = el('thead'); th.append(g, h); t.append(th);
+  const tb = el('tbody');
+  roster.forEach(r => {
+    const tr = el('tr'); tr.append(el('td', '', r.pname));
+    [...FK, ...cs].forEach(k => {
+      const td = el('td'), i = el('input'); i.type = 'number'; i.step = k === 'pullups' ? '1' : '0.1'; i.inputMode = 'decimal'; i.min = '0'; i.value = draft[r.pid][k];
+      const pv = prevVal(r.pid, k, curSess); if (pv != null) i.placeholder = fmt(pv);
+      i.setAttribute('aria-label', r.pname + ' ' + (LABEL[k] || k));
+      i.oninput = () => { draft[r.pid][k] = i.value; dirty.add(r.pid); $('dirty').hidden = false; renderFoot() };
+      td.append(i); tr.append(td);
+    });
+    tb.append(tr);
+  });
+  t.append(tb, el('tfoot')); renderFoot();
+}
+$('gadd').onclick = () => {
+  const n = (prompt('新项目的名字（例如 30米冲刺(秒)、立定跳远(cm)）') || '').trim();
+  if (!n) return; if (n.length > 20) { alert('名字请在 20 个字以内'); return }
+  if (FK.includes(n) || Object.values(LABEL).includes(n) || customNames().includes(n)) { alert('这个项目已经有了'); return }
+  added.push(n); roster.forEach(r => draft[r.pid][n] = ''); renderTest();
+};
+$('gsave').onclick = async () => {
+  const msg = $('gmsg'); msg.textContent = ''; msg.className = 'status';
+  const cs = customNames(), up = [], del = [];
+  for (const pid of dirty) {
+    const d = draft[pid], row = {player_id: pid, test_date: curSess, extra: {}}; let any = false;
+    for (const k of FK) { const raw = d[k].trim(); if (raw === '') { row[k] = null; continue } const v = +raw; if (isNaN(v) || v < 0) { msg.textContent = '数字格式不对'; msg.className = 'status err'; return } row[k] = k === 'pullups' ? Math.round(v) : v; any = true }
+    for (const k of cs) { const raw = (d[k] || '').trim(); if (raw === '') continue; const v = +raw; if (isNaN(v)) { msg.textContent = '数字格式不对'; msg.className = 'status err'; return } row.extra[k] = v; any = true }
+    (any ? up : del).push(row);
+  }
+  try {
+    if (up.length) await rest('/rest/v1/player_measurements?on_conflict=player_id,test_date', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(up)});
+    for (const r of del) if (rec(r.player_id, curSess)) await rest('/rest/v1/player_measurements?player_id=eq.' + r.player_id + '&test_date=eq.' + curSess, {method: 'DELETE', headers: {Prefer: 'return=minimal'}});
+    up.forEach(r => meas[r.player_id + '|' + curSess] = r); del.forEach(r => delete meas[r.player_id + '|' + curSess]);
+    dirty = new Set(); $('dirty').hidden = true; msg.textContent = '已保存 ' + (up.length + del.length) + ' 人'; renderTest(); renderAll(true);
+  } catch (e) { msg.textContent = why(e); msg.className = 'status err' }
+};
+async function saveSessMeta() {
+  const s = sessions.find(x => x.test_date === curSess); if (!s) return;
+  const label = $('s-label').value.trim(), note = $('s-note').value.trim(); if (label === s.label && note === s.note) return;
+  try { await rest('/rest/v1/test_sessions?test_date=eq.' + curSess, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({label, note})}); s.label = label; s.note = note; renderChips() }
+  catch (e) { $('gmsg').textContent = why(e); $('gmsg').className = 'status err' }
+}
+$('s-label').onchange = saveSessMeta; $('s-note').onchange = saveSessMeta;
+$('sdel').onclick = async () => {
+  if (!curSess || !confirm('删除 ' + sd(curSess) + ' 这次测试和里面所有球员的数据？这个动作不能撤销。')) return;
+  try { await rest('/rest/v1/test_sessions?test_date=eq.' + curSess, {method: 'DELETE', headers: {Prefer: 'return=minimal'}}); curSess = null; if (await loadAll()) { buildDraft(); renderAll() } }
+  catch (e) { $('gmsg').textContent = why(e); $('gmsg').className = 'status err' }
+};
+$('newsess').onclick = () => {
+  if (dirty.size && !confirm('有还没保存的修改，要放弃吗？')) return;
+  const last = sessions.length ? sessions[sessions.length - 1].test_date : null;
+  $('n-date').value = last ? addMonths(last, 2) : todayMY(); $('n-label').value = '第 ' + (sessions.length + 1) + ' 次测试'; $('nerr').textContent = ''; $('sdlg').showModal();
+};
+$('ncancel').onclick = () => $('sdlg').close();
+$('sform').onsubmit = async ev => {
+  ev.preventDefault(); const d = $('n-date').value; if (!d) return;
+  try {
+    if (!sessions.some(s => s.test_date === d)) await rest('/rest/v1/test_sessions', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({test_date: d, label: $('n-label').value.trim()})});
+    $('sdlg').close(); curSess = d; if (await loadAll()) { curSess = d; buildDraft(); renderAll() }
+  } catch (e) { $('nerr').textContent = why(e) }
+};
+
+/* ---------- 单个球员：资料 + 历史 ---------- */
+function latestSummary(pid) {
+  const box = $('latest'); box.textContent = '';
+  const ds = sessAsc().filter(d => rec(pid, d)); if (!ds.length) { box.textContent = '还没有测试记录。到「测试记录」页填写。'; return }
+  const d = ds[ds.length - 1], r = rec(pid, d), x = derive(r), bits = [];
+  [['身高', r.height_cm, 'cm'], ['体重', r.weight_kg, 'kg'], ['拦网摸高', r.block_reach_cm, 'cm'], ['原地弹跳', x.jump, 'cm'], ['深蹲', r.squat_kg, 'kg'], ['硬拉', r.deadlift_kg, 'kg'], ['卧推', r.bench_kg, 'kg']].forEach(([n, v, u]) => { if (v != null) bits.push([n, fmt(v) + u]) });
+  box.append('最近一次 ' + sd(d) + '：'); bits.forEach(([n, v], i) => { box.append((i ? '　' : '') + n + ' ', el('b', '', v)) });
 }
 function openForm(r) {
   cur = r; const p = P(r.pid);
-  $('dt').textContent = r.pname;
-  $('f-age').value = p.age ?? ''; $('f-class').value = p.class_name || ''; $('f-no').value = p.class_no || ''; $('f-sid').value = p.student_id || '';
-  $('f-h').value = p.height_cm ?? ''; $('f-arm').value = p.arm_span_cm ?? ''; $('f-sr').value = p.standing_reach_cm ?? '';
-  $('f-jr').value = p.jump_reach_cm ?? ''; $('f-ar').value = p.approach_reach_cm ?? ''; $('f-br').value = p.block_reach_cm ?? ''; $('f-n').value = p.notes || '';
+  $('f-name').value = r.pname;
+  $('f-age').value = p.age ?? ''; $('f-class').value = p.class_name || ''; $('f-no').value = p.class_no || ''; $('f-sid').value = p.student_id || ''; $('f-n').value = p.notes || '';
   const box = $('days'); box.textContent = '';
   DAYS.forEach((d, i) => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = i + 1; c.checked = (p.weekdays || []).includes(i + 1); l.append(c, el('span', '', '周' + d)); box.append(l) });
-  $('ferr').textContent = ''; calc(); $('dlg').showModal();
+  latestSummary(r.pid); $('ferr').textContent = ''; $('dlg').showModal();
 }
-['f-h', 'f-arm', 'f-sr', 'f-jr', 'f-ar', 'f-br'].forEach(i => $(i).oninput = calc);
 $('fcancel').onclick = () => $('dlg').close();
 $('form').onsubmit = async ev => {
   ev.preventDefault();
-  const body = {
-    player_id: cur.pid, age: num($('f-age').value), class_name: $('f-class').value.trim(), class_no: $('f-no').value.trim(), student_id: $('f-sid').value.trim(),
-    height_cm: num($('f-h').value), arm_span_cm: num($('f-arm').value), standing_reach_cm: num($('f-sr').value), jump_reach_cm: num($('f-jr').value), approach_reach_cm: num($('f-ar').value), block_reach_cm: num($('f-br').value),
-    weekdays: [...document.querySelectorAll('#days input:checked')].map(c => +c.value), notes: $('f-n').value.trim()
-  };
+  const name = $('f-name').value.trim(); if (!name) { $('ferr').textContent = '请填名字'; return }
+  const body = {player_id: cur.pid, age: num($('f-age').value), class_name: $('f-class').value.trim(), class_no: $('f-no').value.trim(), student_id: $('f-sid').value.trim(),
+    weekdays: [...document.querySelectorAll('#days input:checked')].map(c => +c.value), notes: $('f-n').value.trim()};
   try {
+    if (name !== cur.pname) { await rest('/rest/v1/rpc/roster_rename', {method: 'POST', body: JSON.stringify({p_id: cur.pid, p_name: name})}); cur.pname = name }
     await rest('/rest/v1/player_profiles?on_conflict=player_id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(body)});
-    prof[cur.pid] = body; $('dlg').close(); renderAll();
-  } catch (e) { $('ferr').textContent = e.status === 400 ? '有数字超出合理范围，请检查' : e.status === 401 || e.status === 403 ? '没有权限或登入过期，请重新登入' : '保存失败，请再试一次' }
+    prof[cur.pid] = {...P(cur.pid), ...body}; $('dlg').close(); renderAll(true);
+  } catch (e) { $('ferr').textContent = /name_taken/.test(e.detail || '') ? '已经有同名的球员' : why(e) }
 };
+$('fremove').onclick = async () => {
+  if (!confirm('把 ' + cur.pname + ' 移出球员名单？他的考勤、测试和资料都会保留，之后可以在日历的「球员名单」恢复。')) return;
+  try { await rest('/rest/v1/rpc/roster_set_active', {method: 'POST', body: JSON.stringify({p_id: cur.pid, p_active: false})}); $('dlg').close(); if (await loadAll()) { buildDraft(); renderAll() } }
+  catch (e) { $('ferr').textContent = why(e) }
+};
+/* 新增球员 */
+$('addp').onclick = () => { $('a-name').value = ''; $('aerr').textContent = ''; $('adlg').showModal(); $('a-name').focus() };
+$('acancel').onclick = () => $('adlg').close();
+$('aform').onsubmit = async ev => {
+  ev.preventDefault(); const n = $('a-name').value.trim(); if (!n) return;
+  try {
+    await rest('/rest/v1/rpc/roster_add', {method: 'POST', body: JSON.stringify({p_name: n})});
+    $('adlg').close(); if (await loadAll()) { buildDraft(); renderAll(); const r = roster.find(x => x.pname === n); if (r) openForm(r) }
+  } catch (e) { $('aerr').textContent = /name_taken/.test(e.detail || '') ? '已经有同名的球员' : /bad_name/.test(e.detail || '') ? '名字请在 1–30 个字之间' : why(e) }
+};
+/* 历史 */
+function openHist() {
+  const pid = cur.pid, ds = sessAsc().filter(d => rec(pid, d)); $('ht').textContent = cur.pname + ' 的测试历史';
+  const t = $('htbl'); t.textContent = '';
+  if (!ds.length) { t.append(el('tbody')); $('hchart').textContent = '还没有测试记录。'; $('hsel').textContent = ''; $('hdlg').showModal(); return }
+  const rows = [], cs = customNames();
+  const defs = [...FIXED.map(f => ({k: f[0], n: f[1] + '(' + f[2] + ')', fixed: true, get: r => r[f[0]], neutral: f[0] === 'weight_kg'})),
+    {k: 'jump', n: '原地弹跳(cm)', get: r => derive(r).jump, sub: 1}, {k: 'appr', n: '助跑弹跳(cm)', get: r => derive(r).appr, sub: 1}, {k: 'blk', n: '拦网弹跳(cm)', get: r => derive(r).blk, sub: 1},
+    {k: 'sq', n: '深蹲 ÷ 体重(倍)', get: r => derive(r).sq, sub: 1}, {k: 'dl', n: '硬拉 ÷ 体重(倍)', get: r => derive(r).dl, sub: 1}, {k: 'bp', n: '卧推 ÷ 体重(倍)', get: r => derive(r).bp, sub: 1},
+    ...cs.map(k => ({k: 'x:' + k, n: k, get: r => r.extra && r.extra[k], neutral: true}))];
+  const hr = el('tr'); hr.append(el('th', '', '项目')); ds.forEach(d => hr.append(el('th', '', sd(d)))); const hd = el('thead'); hd.append(hr); t.append(hd);
+  const tb = el('tbody'), plots = [];
+  defs.forEach(df => {
+    const vals = ds.map(d => df.get(rec(pid, d))); if (vals.every(v => v == null)) return;
+    const tr = el('tr', df.sub ? 'sub' : ''); tr.append(el('td', '', df.n)); let prev = null;
+    vals.forEach(v => { const td = el('td', '', v == null ? '–' : fmt(v)); if (v != null && prev != null) { const dl = Math.round((v - prev) * 100) / 100; if (dl) td.append(el('small', dl > 0 ? (df.neutral ? '' : 'up') : (df.neutral ? '' : 'down'), (dl > 0 ? '+' : '') + fmt(dl))) } if (v != null) prev = v; tr.append(td) });
+    tb.append(tr); plots.push({k: df.k, n: df.n, vals});
+  });
+  t.append(tb);
+  const sel = $('hsel'); sel.textContent = ''; plots.forEach((p, i) => { const o = el('option', '', p.n); o.value = i; sel.append(o) });
+  const draw = () => drawChart(ds, plots[+sel.value]); sel.onchange = draw; draw(); $('hdlg').showModal();
+}
+function drawChart(ds, p) {
+  const box = $('hchart'); box.textContent = ''; const pts = ds.map((d, i) => ({d, v: p.vals[i]})).filter(x => x.v != null);
+  const W = 360, H = 170, L = 38, R = 14, T = 16, B = 28, ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', p.n + ' 变化曲线');
+  const mk = (n, a, txt) => { const e = document.createElementNS(ns, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; svg.append(e); return e };
+  let lo = Math.min(...pts.map(x => x.v)), hi = Math.max(...pts.map(x => x.v)); if (lo === hi) { lo -= 1; hi += 1 } const pad = (hi - lo) * .15; lo -= pad; hi += pad;
+  const X = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  mk('line', {x1: L, y1: H - B, x2: W - R, y2: H - B, class: 'ax'}); mk('line', {x1: L, y1: T, x2: L, y2: H - B, class: 'ax'});
+  mk('text', {x: L - 4, y: T + 4, 'text-anchor': 'end'}, fmt(hi)); mk('text', {x: L - 4, y: H - B, 'text-anchor': 'end'}, fmt(lo));
+  if (pts.length > 1) mk('polyline', {points: pts.map((x, i) => X(i) + ',' + Y(x.v)).join(' '), class: 'ln'});
+  pts.forEach((x, i) => { mk('circle', {cx: X(i), cy: Y(x.v), r: 4, class: 'pt'}); mk('text', {x: X(i), y: Y(x.v) - 8, 'text-anchor': 'middle'}, fmt(x.v)); mk('text', {x: X(i), y: H - 10, 'text-anchor': 'middle'}, sd(x.d)) });
+  box.append(svg);
+}
+$('fhist').onclick = openHist; $('hclose').onclick = () => $('hdlg').close();
 
 /* ---------- 其他 ---------- */
-$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); renderAll() };
+function renderAll(keepDraft) {
+  renderWeek(); if (view === 'cards') renderCards(); else if (view === 'table') renderTable(); else if (!keepDraft || !Object.keys(draft).length) { buildDraft(); renderTest() } else renderTest();
+  $('vcards').hidden = view !== 'cards'; $('vtable').hidden = view !== 'table'; $('vtest').hidden = view !== 'test';
+}
+$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; if (view === 'test' && b.dataset.v !== 'test' && dirty.size && !confirm('测试记录有还没保存的修改，要放弃吗？')) return; view = b.dataset.v; document.querySelectorAll('#tabs button[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); if (view === 'test') { buildDraft() } renderAll() };
 const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"' }).join(',')).join('\r\n');
-$('exp').onclick = () => {
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([csv([COLS.map(c => c[1]).concat('备注'), ...roster.map(r => COLS.map(c => c[2](r)).concat(P(r.pid).notes || ''))])], {type: 'text/csv;charset=utf-8'}));
-  a.download = '球员资料.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+function save(name, text) { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'})); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
+$('exp').onclick = () => save('球员资料.csv', csv([COLS.map(c => c[1]).concat('备注'), ...roster.map(r => COLS.map(c => c[2](r)).concat(P(r.pid).notes || ''))]));
+$('exp2').onclick = () => {
+  const cs = customNames(), head = ['测试日', '名称', '球员', ...FIXED.map(f => f[1] + '(' + f[2] + ')'), ...cs], out = [head];
+  sessions.forEach(s => roster.forEach(r => { const m = rec(r.pid, s.test_date); if (m) out.push([s.test_date, s.label, r.pname, ...FK.map(k => m[k]), ...cs.map(k => m.extra && m.extra[k])]) }));
+  save('球员测试记录.csv', csv(out));
 };
+window.addEventListener('beforeunload', e => { if (dirty.size) { e.preventDefault(); e.returnValue = '' } });
 function showLogin(m) { $('app').hidden = true; $('out').hidden = true; $('login').hidden = false; $('lerr').textContent = m || '' }
-async function enter() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; if (await loadAll()) renderAll() }
+async function enter() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; if (await loadAll()) { buildDraft(); renderAll() } }
 $('lform').onsubmit = async ev => {
   ev.preventDefault(); $('lerr').textContent = ''; $('lgo').disabled = true;
   try { setSession(await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: $('em').value.trim(), password: $('pw').value})})); $('pw').value = ''; await enter() }
   catch (e) { $('lerr').textContent = e.status === 400 ? 'Email 或密码不对' : '登入失败，请再试一次' }
   $('lgo').disabled = false;
 };
-$('out').onclick = () => { setSession(null); roster = []; prof = {}; showLogin('') };
+$('out').onclick = () => { setSession(null); roster = []; prof = {}; sessions = []; meas = {}; dirty = new Set(); showLogin('') };
 session ? enter() : showLogin('');
 </script>
 </body>
