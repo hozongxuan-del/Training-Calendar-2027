@@ -130,7 +130,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="rosterbtn" hidden>球员名单</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="rosterbtn" hidden>球员名单</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -446,7 +446,7 @@ function render(){
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('rosterbtn').hidden=$('msgbtn').hidden=!session;$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('rosterbtn').hidden=$('msgbtn').hidden=$('finbtn').hidden=!session;$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
@@ -671,6 +671,7 @@ $('cform').onsubmit=ev=>{
 $('c-del').onclick=()=>saveComp([{kind:'days',id:compDay,data:without(compDay)}]);
 
 /* 登入与同步 */
+$('finbtn').onclick=()=>{location.href='finance.html'};
 $('loginbtn').onclick=()=>{$('lerr').textContent='';$('login').showModal()};
 $('logoutbtn').onclick=()=>setSession(null);
 $('lform').onsubmit=async ev=>{

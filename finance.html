@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>一中男排 球队财务</title>
+<style>
+:root{--bg:#f1f4f9;--card:#fff;--fg:#12203a;--muted:#617089;--line:#dbe2ec;--navy:#0f2a5c;--blue:#1c5bb8;--blue-soft:#e6effc;--gold:#ffc933;--gold-soft:#fff1c9;--gold-ink:#7a4b00;--red:#b3264a;--red-soft:#fde8ee;--green:#13794a;--green-soft:#e3f6ec;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#151f33;--fg:#e8eef8;--muted:#98a8c2;--line:#27354f;--navy:#13306a;--blue:#8dbcff;--blue-soft:#1b3157;--gold:#ffc933;--gold-soft:#443512;--gold-ink:#ffd976;--red:#ff91aa;--red-soft:#41202c;--green:#6fdba2;--green-soft:#17382a;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--navy);color:#fff;padding:18px 16px 16px;border-bottom:4px solid var(--gold)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:1.3rem;flex:1 1 auto}
+header small{display:block;font-weight:400;opacity:.8;font-size:.82rem}
+header a,header button{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:7px 12px;border-radius:8px;font:inherit;font-size:.9rem;text-decoration:none;cursor:pointer}
+main.wrap{padding:18px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabs button,.chip{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;min-height:40px}
+.tabs button[aria-selected=true],.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;padding:6px 12px;min-height:36px}
+.chip.now:not([aria-pressed=true]){border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.bar .grow{flex:1}
+.pill{background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:.85rem}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.sum span{display:block;color:var(--muted);font-size:.82rem}
+.sum b{font-size:1.3rem}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.prog{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 0}
+.prog i{display:block;height:100%;background:var(--green);width:0}
+.rows{display:grid}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .name{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .name small{color:var(--muted)}
+.pay{min-width:112px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 12px}
+.pay.paid{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600}
+.pay.due{border-color:var(--red);color:var(--red)}
+.more{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.82rem}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+td.c{padding:0}
+td.c button{width:100%;min-width:42px;min-height:40px;border:0;background:transparent}
+td.c .ok{color:var(--green);font-weight:700}
+td.c .no{color:var(--red);opacity:.75}
+tfoot td{font-weight:600;border-bottom:0}
+.field{display:grid;gap:4px;margin:0 0 10px}
+.field label{font-size:.85rem;color:var(--muted)}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:10px;padding:10px 18px;min-height:44px}
+.ghost{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px}
+.danger{color:var(--red);border-color:var(--red)}
+.status{color:var(--muted);font-size:.9rem;margin:6px 0}
+.err{color:var(--red)}
+.led{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.led:first-child{border-top:0}
+.led .d{flex:0 0 auto;color:var(--muted);font-size:.85rem;min-width:44px}
+.led .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.led .t small{display:block;color:var(--muted)}
+.led .a{flex:0 0 auto;font-weight:700}
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,10,25,.55)}
+dialog h3{margin:0 0 12px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+[hidden]{display:none!important}
+#login{max-width:420px;margin:40px auto}
+@media (max-width:520px){.two{grid-template-columns:1fr}.pay{min-width:96px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>球队财务 <small>一中男排 · 2027</small></h1>
+  <a href="index.html" id="back">返回日历</a>
+  <button type="button" id="out" hidden>登出</button>
+</div></header>
+<main class="wrap">
+
+<section class="card" id="login" hidden>
+  <h2>财务登入</h2>
+  <p class="status">只有教练和财务负责人可以查看和修改。</p>
+  <form id="lform">
+    <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <p class="status err" id="lerr" role="alert"></p>
+    <button class="primary" type="submit" id="lgo">登入</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <div class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" data-t="pay" aria-selected="true">每月缴费</button>
+    <button type="button" role="tab" data-t="led" aria-selected="false">记账本</button>
+    <button type="button" role="tab" data-t="sum" aria-selected="false">总览</button>
+  </div>
+  <p class="status" id="msg" role="status"></p>
+
+  <section id="p-pay">
+    <div class="bar">
+      <button class="ghost" id="yprev" aria-label="上一年">◀</button><b id="yname"></b><button class="ghost" id="ynext" aria-label="下一年">▶</button>
+      <span class="grow"></span>
+      <button class="ghost" id="vmode" aria-pressed="false">看全年表</button>
+    </div>
+    <div id="mview">
+      <div class="chips" id="mchips"></div>
+      <div class="card" id="msum"></div>
+      <div class="card"><div class="rows" id="mrows"></div></div>
+    </div>
+    <div id="yview" hidden>
+      <div class="card tbl"><table id="ytbl"></table></div>
+      <p class="status">✓ 已缴　✗ 已过期还没缴　点格子可以直接标记。</p>
+    </div>
+    <div class="card">
+      <h2>每月费用</h2>
+      <div class="bar">
+        <div class="field" style="margin:0;max-width:180px"><label for="fee">每人每月（RM）</label><input id="fee" type="number" min="0" step="0.5" inputmode="decimal"></div>
+        <button class="ghost" id="feesave" style="align-self:end">保存</button>
+        <span class="status" id="feemsg"></span>
+      </div>
+      <p class="status">改了之后，只影响以后标记的缴费；已记录的不变。</p>
+    </div>
+  </section>
+
+  <section id="p-led" hidden>
+    <div class="bar">
+      <button class="primary" id="ladd">＋ 记一笔</button>
+      <span class="grow"></span>
+      <select id="lmon" style="width:auto" aria-label="月份"></select>
+    </div>
+    <div class="sum" id="lsum"></div>
+    <div class="card"><div id="llist"></div></div>
+  </section>
+
+  <section id="p-sum" hidden>
+    <div class="sum" id="ssum"></div>
+    <div class="card tbl"><table id="stbl"></table></div>
+    <div class="card">
+      <h2>导出</h2>
+      <div class="bar">
+        <button class="ghost" id="exp1">导出缴费记录 CSV</button>
+        <button class="ghost" id="exp2">导出账本 CSV</button>
+      </div>
+      <p class="status">导出的文件含球员名字，请自己保管。</p>
+    </div>
+  </section>
+</div>
+</main>
+
+<dialog id="pdlg"><form method="dialog" id="pform">
+  <h3 id="pt"></h3>
+  <div class="two">
+    <div class="field"><label for="pa">金额（RM）</label><input id="pa" type="number" min="0" step="0.5" inputmode="decimal" required></div>
+    <div class="field"><label for="pd">缴费日期</label><input id="pd" type="date" required></div>
+  </div>
+  <div class="field"><label for="pn">备注（可不填）</label><input id="pn" maxlength="200" placeholder="例如 现金／转账／豁免"></div>
+  <p class="status err" id="perr" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost" id="pcancel">取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
+
+<dialog id="ldlg"><form method="dialog" id="lfm">
+  <h3 id="lt">记一笔</h3>
+  <div class="two">
+    <div class="field"><label for="lk">类型</label><select id="lk"><option value="out">支出</option><option value="in">收入</option></select></div>
+    <div class="field"><label for="ld">日期</label><input id="ld" type="date" required></div>
+  </div>
+  <div class="two">
+    <div class="field"><label for="lc">类别</label><input id="lc" list="cats" maxlength="30" placeholder="例如 器材"></div>
+    <div class="field"><label for="la">金额（RM）</label><input id="la" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
+  </div>
+  <div class="field"><label for="lde">说明</label><input id="lde" maxlength="200" placeholder="例如 买 3 粒比赛用球"></div>
+  <datalist id="cats"><option>器材</option><option>场地</option><option>比赛报名</option><option>交通</option><option>饮水点心</option><option>球衣</option><option>赞助</option><option>捐款</option><option>期初余额</option><option>其他</option></datalist>
+  <p class="status err" id="lerr2" role="alert"></p>
+  <div class="acts"><button type="button" class="ghost danger" id="ldel" hidden>删除</button><span style="flex:1"></span><button type="button" class="ghost" id="lcancel">取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
+
+<script>
+const SB_URL = 'https://ihfgmukwbjnbutqeuiuj.supabase.co';
+const SB_KEY = 'sb_publishable_cYoSqgMQJSwYgUC-Tsvwng_fkTkFck4';
+const base = SB_URL.replace(/\/$/, '');
+const FIRST = '2027-01';           // 从这个月开始收费
+const YEARS = [2027, 2028];
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const todayMY = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Kuching'}).format(new Date());
+const today = todayMY(), thisMonth = today.slice(0, 7);
+const rm = n => (n < -0.004 ? '−' : '') + 'RM ' + (Math.round(Math.abs(n) * 100) / 100).toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+const mk = (y, m) => y + '-' + String(m).padStart(2, '0');
+
+let session = store.get('vb-fin-session');
+let roster = [], pays = [], ledger = [], fee = 20;
+let year = Math.min(Math.max(+thisMonth.slice(0, 4), YEARS[0]), YEARS[1]);
+let month = thisMonth < FIRST ? FIRST : thisMonth;
+if (+month.slice(0, 4) !== year) month = mk(year, 1);
+let editing = null, tab = 'pay', yearMode = false;
+
+const fail = (code, extra) => Object.assign(new Error(code), {code}, extra);
+async function api(path, opt = {}, tok) {
+  const headers = {apikey: SB_KEY, 'Content-Type': 'application/json', ...(opt.headers || {})};
+  if (tok) headers.Authorization = 'Bearer ' + tok;
+  const r = await fetch(base + path, {...opt, headers});
+  if (!r.ok) { const b = await r.json().catch(() => ({})); throw fail('http', {status: r.status, detail: b.message || ''}) }
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function setSession(a) {
+  session = a ? {access: a.access_token, refresh: a.refresh_token, exp: Date.now() + a.expires_in * 1000} : null;
+  store.set('vb-fin-session', session);
+}
+let refreshing = null;
+async function token() {
+  if (!session) throw fail('login');
+  if (Date.now() > session.exp - 60000) {
+    refreshing = refreshing || api('/auth/v1/token?grant_type=refresh_token', {method: 'POST', body: JSON.stringify({refresh_token: session.refresh})})
+      .then(setSession, e => { if (e.status >= 400 && e.status < 500) { setSession(null); throw fail('login') } throw e }).finally(() => refreshing = null);
+    await refreshing;
+  }
+  return session.access;
+}
+const rest = async (path, opt) => api(path, opt, await token());
+const say = (t, bad) => { const m = $('msg'); m.textContent = t || ''; m.className = 'status' + (bad ? ' err' : '') };
+const why = e => e.code === 'login' ? '请重新登入' : e.status === 401 ? '登入过期，请重新登入' : e.status === 403 || /not_finance/.test(e.detail || '') ? '这个账号没有财务权限' : '操作失败，请再试一次';
+
+/* ---------- 读取 ---------- */
+async function loadAll() {
+  say('读取中…');
+  try {
+    const [r, p, l, s] = await Promise.all([
+      rest('/rest/v1/rpc/finance_roster', {method: 'POST', body: '{}'}),
+      rest('/rest/v1/fee_payments?select=player_id,month,amount,paid_on,note&order=month&limit=5000'),
+      rest('/rest/v1/ledger?select=id,day,kind,category,description,amount&order=day.desc,id.desc&limit=5000'),
+      rest('/rest/v1/fee_settings?select=monthly_fee&id=eq.1')
+    ]);
+    roster = r; pays = p.map(x => ({...x, amount: +x.amount, ym: x.month.slice(0, 7)}));
+    ledger = l.map(x => ({...x, amount: +x.amount}));
+    if (s[0]) fee = +s[0].monthly_fee;
+    say(''); return true;
+  } catch (e) {
+    if (e.code === 'login' || e.status === 401) { showLogin('登入过期，请重新登入'); return false }
+    if (e.status === 403 || e.status === 400 || /not_finance/.test(e.detail || '')) { setSession(null); showLogin('这个账号没有财务权限'); return false }
+    say('读取失败：' + why(e), true); return false;
+  }
+}
+
+/* ---------- 缴费 ---------- */
+const payOf = (pid, ym) => pays.find(p => p.player_id === pid && p.ym === ym);
+const rosterFor = ym => roster.filter(p => p.active || payOf(p.pid, ym));
+const activeCount = () => roster.filter(p => p.active).length;
+async function setPaid(pid, ym, row) {          // row: {amount,paid_on,note} 或 null（取消）
+  const old = payOf(pid, ym);
+  try {
+    if (row) {
+      const body = {player_id: pid, month: ym + '-01', amount: row.amount, paid_on: row.paid_on, note: row.note || ''};
+      await rest('/rest/v1/fee_payments?on_conflict=player_id,month', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(body)});
+      pays = pays.filter(p => p !== old); pays.push({player_id: pid, month: body.month, amount: +row.amount, paid_on: row.paid_on, note: row.note || '', ym});
+    } else {
+      await rest('/rest/v1/fee_payments?player_id=eq.' + pid + '&month=eq.' + ym + '-01', {method: 'DELETE', headers: {Prefer: 'return=minimal'}});
+      pays = pays.filter(p => p !== old);
+    }
+    say(''); return true;
+  } catch (e) { say(why(e), true); return false }
+}
+const quick = async (pid, ym) => {
+  const o = payOf(pid, ym);
+  if (o) { if (!confirm('取消这笔缴费记录？')) return; if (await setPaid(pid, ym, null)) renderAll() }
+  else if (await setPaid(pid, ym, {amount: fee, paid_on: today, note: ''})) renderAll();
+};
+function renderMonthChips() {
+  const box = $('mchips'); box.textContent = '';
+  for (let m = 1; m <= 12; m++) {
+    const ym = mk(year, m), b = el('button', 'chip' + (ym === thisMonth ? ' now' : ''), m + '月');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(ym === month));
+    b.onclick = () => { month = ym; renderPay() };
+    box.append(b);
+  }
+}
+function renderMonth() {
+  renderMonthChips();
+  const list = rosterFor(month), paid = list.filter(p => payOf(p.pid, month));
+  const got = paid.reduce((s, p) => s + payOf(p.pid, month).amount, 0), want = month >= FIRST ? activeCount() * fee : 0;
+  const box = $('msum'); box.textContent = '';
+  const h = el('div', 'bar'); h.append(el('b', '', month.slice(0, 4) + '年' + +month.slice(5) + '月'), el('span', 'pill', paid.length + '/' + list.length + ' 人已缴'), el('span', 'grow'), el('span', '', '已收 ' + rm(got) + (want ? ' / 应收 ' + rm(want) : '')));
+  const pr = el('div', 'prog'), i = el('i'); i.style.width = (want ? Math.min(100, got / want * 100) : 0) + '%'; pr.append(i);
+  box.append(h, pr);
+  const rows = $('mrows'); rows.textContent = '';
+  if (month < FIRST) rows.append(el('p', 'status', '这个月还没开始收费。'));
+  list.forEach(p => {
+    const r = el('div', 'row'), n = el('div', 'name', p.pname); if (!p.active) n.append(el('small', '', '（已移除）'));
+    const o = payOf(p.pid, month), over = !o && month < thisMonth && month >= FIRST;
+    const b = el('button', 'pay' + (o ? ' paid' : over ? ' due' : ''), o ? '✓ ' + rm(o.amount) : over ? '欠缴 · 标记已缴' : '标记已缴');
+    b.type = 'button'; b.onclick = () => quick(p.pid, month);
+    const m = el('button', 'more', '⋯'); m.type = 'button'; m.setAttribute('aria-label', p.pname + ' 缴费详情'); m.onclick = () => openPay(p, month);
+    r.append(n, b, m); rows.append(r);
+  });
+}
+function renderYear() {
+  const t = $('ytbl'); t.textContent = '';
+  const hd = el('tr'); hd.append(el('th', '', '球员'));
+  for (let m = 1; m <= 12; m++) hd.append(el('th', '', m + '月'));
+  hd.append(el('th', '', '已缴'), el('th', '', '欠缴'));
+  const th = el('thead'); th.append(hd); t.append(th);
+  const tb = el('tbody'), yr = year + '-';
+  roster.filter(p => p.active || pays.some(x => x.player_id === p.pid && x.ym.startsWith(yr))).forEach(p => {
+    const r = el('tr'); r.append(el('td', '', p.pname + (p.active ? '' : '（已移除）')));
+    let tot = 0, due = 0;
+    for (let m = 1; m <= 12; m++) {
+      const ym = mk(year, m), o = payOf(p.pid, ym), td = el('td', 'c'), b = el('button', '', o ? '✓' : ym < thisMonth && ym >= FIRST && p.active ? '✗' : '·');
+      b.type = 'button'; b.className = o ? 'ok' : b.textContent === '✗' ? 'no' : '';
+      b.setAttribute('aria-label', p.pname + ' ' + m + '月 ' + (o ? '已缴' : '未缴')); b.onclick = () => quick(p.pid, ym);
+      if (o) tot += o.amount; else if (ym <= thisMonth && ym >= FIRST && p.active) due += fee;
+      td.append(b); r.append(td);
+    }
+    r.append(el('td', '', rm(tot)), el('td', due ? 'neg' : '', due ? rm(due) : '-')); tb.append(r);
+  });
+  t.append(tb);
+  const ft = el('tfoot'), fr = el('tr'); fr.append(el('td', '', '合计'));
+  for (let m = 1; m <= 12; m++) { const ym = mk(year, m), s = pays.filter(p => p.ym === ym).reduce((a, p) => a + p.amount, 0); fr.append(el('td', '', s ? rm(s).replace('RM ', '') : '-')) }
+  const all = pays.filter(p => p.ym.startsWith(yr)).reduce((a, p) => a + p.amount, 0);
+  fr.append(el('td', '', rm(all)), el('td')); ft.append(fr); t.append(ft);
+}
+function renderPay() {
+  $('yname').textContent = year + ' 年'; $('yprev').disabled = year <= YEARS[0]; $('ynext').disabled = year >= YEARS[1];
+  $('mview').hidden = yearMode; $('yview').hidden = !yearMode;
+  $('vmode').textContent = yearMode ? '看每月名单' : '看全年表'; $('vmode').setAttribute('aria-pressed', String(yearMode));
+  if (document.activeElement !== $('fee')) $('fee').value = fee;
+  yearMode ? renderYear() : renderMonth();
+}
+function openPay(p, ym) {
+  const o = payOf(p.pid, ym); editing = {p, ym};
+  $('pt').textContent = p.pname + ' · ' + ym.slice(0, 4) + '年' + +ym.slice(5) + '月';
+  $('pa').value = o ? o.amount : fee; $('pd').value = o ? o.paid_on : today; $('pn').value = o ? o.note : ''; $('perr').textContent = '';
+  $('pdlg').showModal();
+}
+$('pcancel').onclick = () => $('pdlg').close();
+$('pform').onsubmit = async ev => {
+  ev.preventDefault();
+  const a = +$('pa').value; if (!(a >= 0)) { $('perr').textContent = '请填正确金额'; return }
+  if (await setPaid(editing.p.pid, editing.ym, {amount: a, paid_on: $('pd').value, note: $('pn').value.trim()})) { $('pdlg').close(); renderAll() }
+  else $('perr').textContent = $('msg').textContent;
+};
+$('feesave').onclick = async () => {
+  const v = +$('fee').value; if (!(v >= 0)) { $('feemsg').textContent = '请填正确金额'; return }
+  try { await rest('/rest/v1/fee_settings?id=eq.1', {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({monthly_fee: v})}); fee = v; $('feemsg').textContent = '已保存'; renderAll() }
+  catch (e) { $('feemsg').textContent = why(e) }
+};
+$('yprev').onclick = () => { year--; month = mk(year, 1); renderPay() };
+$('ynext').onclick = () => { year++; month = mk(year, 1); renderPay() };
+$('vmode').onclick = () => { yearMode = !yearMode; renderPay() };
+
+/* ---------- 记账本 ---------- */
+function fillLedgerMonths() {
+  const s = $('lmon'), cur = s.value, set = new Set(ledger.map(l => l.day.slice(0, 7))); set.add(thisMonth);
+  s.textContent = ''; const o = el('option', '', '全部'); o.value = ''; s.append(o);
+  [...set].sort().reverse().forEach(m => { const x = el('option', '', m.slice(0, 4) + '年' + +m.slice(5) + '月'); x.value = m; s.append(x) });
+  s.value = [...s.options].some(x => x.value === cur) ? cur : '';
+}
+function renderLedger() {
+  fillLedgerMonths();
+  const m = $('lmon').value, list = ledger.filter(l => !m || l.day.startsWith(m));
+  const inn = list.filter(l => l.kind === 'in').reduce((a, l) => a + l.amount, 0), out = list.filter(l => l.kind === 'out').reduce((a, l) => a + l.amount, 0);
+  const sum = $('lsum'); sum.textContent = '';
+  [['其他收入', rm(inn), 'pos'], ['支出', rm(out), 'neg'], ['净额', rm(inn - out), inn - out < 0 ? 'neg' : 'pos']].forEach(([a, b, c]) => { const d = el('div'); d.append(el('span', '', a), el('b', c, b)); sum.append(d) });
+  const box = $('llist'); box.textContent = '';
+  if (!list.length) box.append(el('p', 'status', '还没有记录。按「＋ 记一笔」开始。'));
+  list.forEach(l => {
+    const b = el('button', 'led'); b.type = 'button';
+    const t = el('div', 't', l.description || l.category || (l.kind === 'in' ? '收入' : '支出'));
+    if (l.category && l.description) t.append(el('small', '', l.category));
+    b.append(el('span', 'd', l.day.slice(5).replace('-', '/')), t, el('span', 'a ' + (l.kind === 'in' ? 'pos' : 'neg'), (l.kind === 'in' ? '+' : '−') + rm(l.amount)));
+    b.onclick = () => openLedger(l); box.append(b);
+  });
+}
+function openLedger(l) {
+  editing = l || null;
+  $('lt').textContent = l ? '修改记录' : '记一笔';
+  $('lk').value = l ? l.kind : 'out'; $('ld').value = l ? l.day : today; $('lc').value = l ? l.category : ''; $('la').value = l ? l.amount : ''; $('lde').value = l ? l.description : '';
+  $('ldel').hidden = !l; $('lerr2').textContent = ''; $('ldlg').showModal();
+}
+$('ladd').onclick = () => openLedger(null);
+$('lcancel').onclick = () => $('ldlg').close();
+$('lmon').onchange = renderLedger;
+$('lfm').onsubmit = async ev => {
+  ev.preventDefault();
+  const a = +$('la').value; if (!(a > 0)) { $('lerr2').textContent = '请填大于 0 的金额'; return }
+  const body = {day: $('ld').value, kind: $('lk').value, category: $('lc').value.trim(), description: $('lde').value.trim(), amount: a};
+  try {
+    if (editing) await rest('/rest/v1/ledger?id=eq.' + editing.id, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
+    else await rest('/rest/v1/ledger', {method: 'POST', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(body)});
+    $('ldlg').close(); if (await loadAll()) renderAll();
+  } catch (e) { $('lerr2').textContent = why(e) }
+};
+$('ldel').onclick = async () => {
+  if (!editing || !confirm('删除这笔记录？')) return;
+  try { await rest('/rest/v1/ledger?id=eq.' + editing.id, {method: 'DELETE', headers: {Prefer: 'return=minimal'}}); $('ldlg').close(); if (await loadAll()) renderAll() }
+  catch (e) { $('lerr2').textContent = why(e) }
+};
+
+/* ---------- 总览 ---------- */
+function renderSum() {
+  const fees = pays.reduce((a, p) => a + p.amount, 0), inn = ledger.filter(l => l.kind === 'in').reduce((a, l) => a + l.amount, 0), out = ledger.filter(l => l.kind === 'out').reduce((a, l) => a + l.amount, 0), bal = fees + inn - out;
+  const s = $('ssum'); s.textContent = '';
+  [['目前结余', rm(bal), bal < 0 ? 'neg' : 'pos'], ['球员缴费合计', rm(fees), ''], ['其他收入', rm(inn), ''], ['支出合计', rm(out), 'neg']].forEach(([a, b, c]) => { const d = el('div'); d.append(el('span', '', a), el('b', c, b)); s.append(d) });
+  const months = new Set([...pays.map(p => p.ym), ...ledger.map(l => l.day.slice(0, 7))]);
+  const t = $('stbl'); t.textContent = '';
+  const hr = el('tr'); ['月份', '球员缴费', '其他收入', '支出', '当月净额', '累计结余'].forEach(h => hr.append(el('th', '', h)));
+  const th = el('thead'); th.append(hr); t.append(th);
+  const tb = el('tbody'); let run = 0;
+  [...months].sort().forEach(m => {
+    const f = pays.filter(p => p.ym === m).reduce((a, p) => a + p.amount, 0), i = ledger.filter(l => l.kind === 'in' && l.day.startsWith(m)).reduce((a, l) => a + l.amount, 0), o = ledger.filter(l => l.kind === 'out' && l.day.startsWith(m)).reduce((a, l) => a + l.amount, 0);
+    const net = f + i - o; run += net; const r = el('tr');
+    r.append(el('td', '', m.slice(0, 4) + '年' + +m.slice(5) + '月'), el('td', '', rm(f)), el('td', '', rm(i)), el('td', o ? 'neg' : '', rm(o)), el('td', net < 0 ? 'neg' : '', rm(net)), el('td', run < 0 ? 'neg' : '', rm(run)));
+    tb.append(r);
+  });
+  if (!months.size) { const r = el('tr'), d = el('td', '', '还没有任何记录'); d.colSpan = 6; r.append(d); tb.append(r) }
+  t.append(tb);
+}
+const csv = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"' }).join(',')).join('\r\n');
+function download(name, text) {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'})); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('exp1').onclick = () => download('球队缴费记录.csv', csv([['月份', '球员', '金额', '缴费日期', '备注'], ...pays.sort((a, b) => a.ym.localeCompare(b.ym)).map(p => [p.ym, (roster.find(r => r.pid === p.player_id) || {}).pname, p.amount, p.paid_on, p.note])]));
+$('exp2').onclick = () => download('球队账本.csv', csv([['日期', '类型', '类别', '说明', '金额'], ...[...ledger].reverse().map(l => [l.day, l.kind === 'in' ? '收入' : '支出', l.category, l.description, l.amount])]));
+
+/* ---------- 画面 ---------- */
+function renderAll() { renderPay(); renderLedger(); renderSum() }
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  ['pay', 'led', 'sum'].forEach(k => $('p-' + k).hidden = k !== t);
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t) };
+function showLogin(m) { $('app').hidden = true; $('out').hidden = true; $('login').hidden = false; $('lerr').textContent = m || '' }
+async function enter() {
+  $('login').hidden = true; $('app').hidden = false; $('out').hidden = false;
+  if (await loadAll()) { renderAll(); setTab(tab) }
+}
+$('lform').onsubmit = async ev => {
+  ev.preventDefault(); $('lerr').textContent = ''; $('lgo').disabled = true;
+  try {
+    setSession(await api('/auth/v1/token?grant_type=password', {method: 'POST', body: JSON.stringify({email: $('em').value.trim(), password: $('pw').value})}));
+    $('pw').value = ''; await enter();
+  } catch (e) { $('lerr').textContent = e.status === 400 ? 'Email 或密码不对' : '登入失败，请再试一次' }
+  $('lgo').disabled = false;
+};
+$('out').onclick = () => { setSession(null); roster = []; pays = []; ledger = []; showLogin('') };
+setInterval(() => { if (session && !document.hidden && !document.querySelector('dialog[open]') && document.activeElement.tagName !== 'INPUT') loadAll().then(ok => ok && renderAll()) }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && session && !document.querySelector('dialog[open]')) loadAll().then(ok => ok && renderAll()) });
+session ? enter() : showLogin('');
+</script>
+</body>
+</html>
