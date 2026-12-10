@@ -88,6 +88,7 @@ dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
 [hidden]{display:none!important}
 #login{max-width:420px;margin:40px auto}
 @media (max-width:520px){.three{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+.off{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.off:first-of-type{border-top:0}.off span{flex:1}
 </style>
 </head>
 <body>
@@ -124,7 +125,8 @@ dialog h4{margin:14px 0 8px;font-size:.95rem;color:var(--muted)}
     <div class="wk" id="wk"></div>
     <p class="status" id="wkn"></p>
   </div>
-  <div id="vcards"><div class="list" id="list"></div></div>
+  <div id="vcards"><div class="list" id="list"></div>
+    <div class="card" id="offcard" hidden style="margin-top:14px"><h2>已移除的球员</h2><p class="status">他们的考勤、测试和资料都还在，按「恢复」可以放回名单。</p><div id="offlist"></div></div></div>
   <div id="vtest" hidden>
     <div class="card">
       <div class="tabs" style="margin-bottom:8px"><b>测试日</b><span class="grow"></span><button type="button" class="ghost" id="newsess">＋ 新增测试日</button></div>
@@ -435,6 +437,12 @@ $('fremove').onclick = async () => {
   try { await rest('/rest/v1/rpc/roster_set_active', {method: 'POST', body: JSON.stringify({p_id: cur.pid, p_active: false})}); $('dlg').close(); if (await loadAll()) { buildDraft(); renderAll() } }
   catch (e) { $('ferr').textContent = why(e) }
 };
+function renderOff() {
+  const off = allRoster.filter(r => !r.active); $('offcard').hidden = !off.length; const box = $('offlist'); box.textContent = '';
+  off.forEach(r => { const d = el('div', 'off'), b = el('button', 'ghost', '恢复'); b.type = 'button'; d.append(el('span', '', r.pname), b);
+    b.onclick = async () => { try { await rest('/rest/v1/rpc/roster_set_active', {method: 'POST', body: JSON.stringify({p_id: r.pid, p_active: true})}); if (await loadAll()) { buildDraft(); renderAll() } } catch (e) { say(why(e), true) } };
+    box.append(d) });
+}
 /* 新增球员 */
 $('addp').onclick = () => { $('a-name').value = ''; $('aerr').textContent = ''; $('adlg').showModal(); $('a-name').focus() };
 $('acancel').onclick = () => $('adlg').close();
@@ -484,7 +492,7 @@ $('fhist').onclick = openHist; $('hclose').onclick = () => $('hdlg').close();
 
 /* ---------- 其他 ---------- */
 function renderAll(keepDraft) {
-  renderWeek(); if (view === 'cards') renderCards(); else if (view === 'table') renderTable(); else if (!keepDraft || !Object.keys(draft).length) { buildDraft(); renderTest() } else renderTest();
+  renderWeek(); if (view === 'cards') { renderCards(); renderOff() } else if (view === 'table') renderTable(); else if (!keepDraft || !Object.keys(draft).length) { buildDraft(); renderTest() } else renderTest();
   $('vcards').hidden = view !== 'cards'; $('vtable').hidden = view !== 'table'; $('vtest').hidden = view !== 'test';
 }
 $('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; if (view === 'test' && b.dataset.v !== 'test' && dirty.size && !confirm('测试记录有还没保存的修改，要放弃吗？')) return; view = b.dataset.v; document.querySelectorAll('#tabs button[data-v]').forEach(x => x.setAttribute('aria-selected', String(x === b))); if (view === 'test') { buildDraft() } renderAll() };
@@ -496,6 +504,7 @@ $('exp2').onclick = () => {
   sessions.forEach(s => roster.forEach(r => { const m = rec(r.pid, s.test_date); if (m) out.push([s.test_date, s.label, r.pname, ...FK.map(k => m[k]), ...cs.map(k => m.extra && m.extra[k])]) }));
   save('球员测试记录.csv', csv(out));
 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && session && !dirty.size && !document.querySelector('dialog[open]')) loadAll().then(ok => { if (ok) { buildDraft(); renderAll() } }) });
 window.addEventListener('beforeunload', e => { if (dirty.size) { e.preventDefault(); e.returnValue = '' } });
 function showLogin(m) { $('app').hidden = true; $('out').hidden = true; $('login').hidden = false; $('lerr').textContent = m || '' }
 async function enter() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; if (await loadAll()) { buildDraft(); renderAll() } }
