@@ -115,6 +115,13 @@ footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:12
 footer button{font-size:12px;color:var(--muted);background:none}
 @media (max-width:760px){.days{grid-template-columns:minmax(0,1fr)}.edit{margin:0}}
 .mydays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}.myday{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:8px 0;font-size:.9rem;cursor:pointer}.myday input{width:20px;height:20px;margin:0}.myday:has(input:checked){background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:700}
+#acdlg{width:min(520px,calc(100vw - 24px))}
+.acbal{border-radius:12px;padding:14px;background:var(--blue-soft);text-align:center}.acbal span{display:block;font-size:13px;color:var(--muted)}.acbal b{font-size:30px}.acbal.neg b{color:var(--red)}
+.acrow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acrow2 div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.acrow2 span{display:block;font-size:12px;color:var(--muted)}.acrow2 b{font-size:17px}
+.acsec{margin:14px 0 6px;font-size:15px}
+.acbar{display:grid;grid-template-columns:5.5em 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}.acbar i{display:block;height:10px;border-radius:99px;background:var(--blue)}.acbar .tr{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.acitem{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.acitem:first-of-type{border-top:0}.acitem .d{color:var(--muted);flex:0 0 3.2em}.acitem .t{flex:1;overflow-wrap:anywhere}.acitem .t small{display:block;color:var(--muted)}.acitem .a{font-weight:700;white-space:nowrap}
+.aclist{max-height:240px;overflow:auto}
 </style>
 </head>
 <body>
@@ -131,7 +138,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -181,6 +188,15 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <label>文字（可以修改）<textarea id="m-text" rows="11"></textarea></label>
     <p class="status" id="mmsg" role="status"></p>
     <div class="actions"><button type="button" data-close>关闭</button><button type="submit" class="primary">复制</button></div>
+  </form>
+</dialog>
+
+<dialog id="acdlg" aria-labelledby="actitle">
+  <form id="acform" method="dialog">
+    <h2 id="actitle">球队账目</h2>
+    <p class="status" id="acmsg" role="status"></p>
+    <div id="acbody"></div>
+    <div class="actions"><button type="button" data-close>关闭</button></div>
   </form>
 </dialog>
 
@@ -447,7 +463,7 @@ function render(){
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=!session;$('mybtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=!session;$('mybtn').hidden=$('acctbtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
@@ -550,6 +566,40 @@ $('myform').onsubmit=async ev=>{
   try{await rpc('availability_set',{p_player:p.pid,p_weekdays:days,p_code:teamKey});p.weekdays=days;$('mymsg').textContent='已保存：'+(days.length?days.map(d=>'周'+DAYN[d-1]).join('、'):'还没选任何日子')}
   catch(e){$('mymsg').textContent=myErr(e)}
   $('my-save').disabled=false;
+};
+
+/* 球队账目：球员用专属链接只读，修改只能由财务页 */
+const RMF=n=>(n<-0.004?'−':'')+'RM '+(Math.round(Math.abs(n)*100)/100).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
+const acErr=e=>e.detail==='bad_code'?NEEDLINK:e.status===404?'数据库还没更新，请先执行 teamfinance.sql':'读取失败，请检查网络再试一次';
+function acList(rows,sign){
+  const box=el('div','aclist');
+  if(!rows.length)box.append(el('p','status','还没有记录。'));
+  rows.forEach(r=>{const d=el('div','acitem'),t=el('div','t',r.description||r.category||'—');if(r.description&&r.category)t.append(el('small','',r.category));
+    d.append(el('span','d',r.day.slice(5).replace('-','/')),t,el('span','a',sign+RMF(+r.amount)));box.append(d)});
+  return box;
+}
+function drawAcct(x){
+  const box=$('acbody');box.textContent='';
+  const bal=el('div','acbal'+(x.balance<0?' neg':''));bal.append(el('span','','目前球队结余'),el('b','',RMF(+x.balance)));
+  const two=el('div','acrow2'),mk=(a,b)=>{const d=el('div');d.append(el('span','',a),el('b','',b));return d};
+  two.append(mk('收入合计（缴费＋其他）',RMF(+x.fees_total+ +x.other_in_total)),mk('开销合计',RMF(+x.out_total)));
+  box.append(bal,el('div','',''),two);
+  box.append(el('h3','acsec','开销花在哪里'));
+  const tot=+x.out_total;
+  if(!x.by_category.length)box.append(el('p','status','还没有开销。'));
+  x.by_category.forEach(c=>{const r=el('div','acbar'),tr=el('div','tr'),i=el('i');i.style.width=(tot?Math.max(2,c.total/tot*100):0)+'%';tr.append(i);
+    r.append(el('span','',c.category),tr,el('span','',RMF(+c.total)+(tot?'（'+Math.round(c.total/tot*100)+'%）':'')));box.append(r)});
+  box.append(el('h3','acsec','开销明细（最近在上）'),acList(x.expenses,'−'));
+  if(x.incomes.length)box.append(el('h3','acsec','其他收入'),acList(x.incomes,'+'));
+  if(x.months.length){
+    box.append(el('h3','acsec','每月缴费进度'));
+    x.months.forEach(m=>{const r=el('div','acitem');r.append(el('span','d',m.month.slice(2).replace('-','/')),el('span','t',m.paid+'/'+x.players+' 人已缴'),el('span','a',RMF(+m.collected)));box.append(r)});
+  }
+}
+$('acctbtn').onclick=async()=>{
+  $('acmsg').textContent='读取中…';$('acbody').textContent='';$('acdlg').showModal();
+  try{const x=await rpc('team_finance',{p_code:teamKey});$('acmsg').textContent='';drawAcct(x)}
+  catch(e){$('acmsg').textContent=acErr(e)}
 };
 
 /* 复制通知（只含时间、地点、人数，不含名字和请假原因） */
