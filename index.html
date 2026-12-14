@@ -122,6 +122,10 @@ footer button{font-size:12px;color:var(--muted);background:none}
 .acbar{display:grid;grid-template-columns:5.5em 1fr auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}.acbar i{display:block;height:10px;border-radius:99px;background:var(--blue)}.acbar .tr{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .acitem{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.acitem:first-of-type{border-top:0}.acitem .d{color:var(--muted);flex:0 0 3.2em}.acitem .t{flex:1;overflow-wrap:anywhere}.acitem .t small{display:block;color:var(--muted)}.acitem .a{font-weight:700;white-space:nowrap}
 .aclist{max-height:240px;overflow:auto}
+.pl-cap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pl-cap h2{flex:1 1 auto;margin:0;font-size:17px}
+.pl-row{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.pl-row .t{flex:1;min-width:0;overflow-wrap:anywhere}.pl-row .t small{display:block;color:var(--muted)}
+.pl-rx{background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.pl-row button,.pl-cap button{padding:5px 9px;font-size:13px}
 </style>
 </head>
 <body>
@@ -138,7 +142,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="v-plan">训练计划</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -190,6 +194,22 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div class="actions"><button type="button" data-close>关闭</button><button type="submit" class="primary">复制</button></div>
   </form>
 </dialog>
+
+<dialog id="pgdlg" aria-labelledby="pgtitle"><form id="pgform">
+  <h2 id="pgtitle">主项</h2>
+  <label>主项名称<input id="pg-name" maxlength="30" required placeholder="例如 热身、核心、力量"></label>
+  <p class="status" id="pgerr" role="alert"></p>
+  <div class="actions"><button type="button" data-close>取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
+
+<dialog id="pidlg" aria-labelledby="pititle"><form id="piform">
+  <h2 id="pititle">副项</h2>
+  <label>副项名称<input id="pi-name" maxlength="40" required placeholder="例如 跑步 5km、死虫、熊爬式"></label>
+  <div class="times"><label>次数<input id="pi-reps" maxlength="20" placeholder="例如 12、每侧10、30秒"></label><label>组数<input id="pi-sets" type="number" min="1" max="99" step="1" inputmode="numeric"></label></div>
+  <label>备注（可不填）<input id="pi-note" maxlength="100" placeholder="例如 组间休息 30 秒"></label>
+  <p class="status" id="pierr" role="alert"></p>
+  <div class="actions"><button type="button" id="pi-del">删除</button><button type="button" data-close>取消</button><button type="submit" class="primary">保存</button></div>
+</form></dialog>
 
 <dialog id="acdlg" aria-labelledby="actitle">
   <form id="acform" method="dialog">
@@ -386,9 +406,9 @@ $('n-del').onclick=()=>saveBoard(posts().filter(p=>p.id!==newsId));
 function dateBox(d){const e=el('div','date',short(d));e.append(el('small','',wk(d)+(d===today?' · 今天':'')));return e}
 const monthDates=()=>{const out=[];for(let t=parse(month+'-01');iso(t).startsWith(month);t+=DAY)out.push(iso(t));return out};
 /* 月视图：一格一天，直接显示人数 */
-let mode=store.get('vb-view')==='list'?'list':'month';
+let mode=['list','plan'].includes(store.get('vb-view'))?store.get('vb-view'):'month';
 const setMode=m=>{mode=m;store.set('vb-view',m);render()};
-$('v-month').onclick=()=>setMode('month');$('v-list').onclick=()=>setMode('list');
+$('v-month').onclick=()=>setMode('month');$('v-list').onclick=()=>setMode('list');$('v-plan').onclick=()=>setMode('plan');
 function renderMonth(root){
   const cal=el('div','cal');
   ['一','二','三','四','五','六','日'].forEach(n=>cal.append(el('div','head',n)));
@@ -468,7 +488,8 @@ function render(){
   const root=$('view');root.textContent='';
   if(!loaded)return;
   $('v-month').setAttribute('aria-pressed',mode==='month');$('v-list').setAttribute('aria-pressed',mode==='list');
-  renderBoard();renderComps();(mode==='month'?renderMonth:session?renderCoach:renderPlayer)(root);
+  $('v-plan').setAttribute('aria-pressed',mode==='plan');document.querySelector('nav.month').hidden=mode==='plan';
+  renderBoard();renderComps();(mode==='plan'?renderPlan:mode==='month'?renderMonth:session?renderCoach:renderPlayer)(root);
 }
 const step=n=>{const d=new Date(parse(month+'-01'));d.setUTCMonth(d.getUTCMonth()+n);month=iso(d.getTime()).slice(0,7);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
@@ -567,6 +588,87 @@ $('myform').onsubmit=async ev=>{
   catch(e){$('mymsg').textContent=myErr(e)}
   $('my-save').disabled=false;
 };
+
+/* 训练计划：主项 > 副项（次数、组数）。所有人可看，教练可改 */
+let plan={groups:[],items:[]},planLoaded=false,planLoading=false,planErr='',pgEdit=null,piEdit=null;
+async function loadPlan(){
+  if(planLoading)return;planLoading=true;
+  try{
+    const t=session?await token():undefined;
+    const [g,i]=await Promise.all([api('/rest/v1/plan_groups?select=*&order=sort,id&limit=200',{},t),api('/rest/v1/plan_items?select=*&order=sort,id&limit=2000',{},t)]);
+    plan={groups:g,items:i};planLoaded=true;planErr='';
+  }catch(e){planErr=e.status===404?'数据库还没更新，请先执行 trainingplan.sql':'读取失败，请检查网络再试一次'}
+  planLoading=false;if(mode==='plan')render();
+}
+const planWrite=async(method,path,body)=>api(path,{method,headers:{Prefer:'return=minimal'},body:body==null?undefined:JSON.stringify(body)},await token());
+const planFail=e=>e.status===401||e.status===403?'没有权限或登入过期，请重新登入':e.status===400?'内容不合格式，请检查':'保存失败，请检查网络再试一次';
+const rxText=it=>{const r=(it.reps||'').trim(),n=r&&/^\d+$/.test(r)?r+' 次':r;return [n,it.sets?it.sets+' 组':''].filter(Boolean).join(' × ')};
+async function planMove(list,idx,dir,table){
+  const j=idx+dir;if(j<0||j>=list.length)return;
+  const a=list[idx],b=list[j];let sa=a.sort,sb=b.sort;if(sa===sb){sa=idx;sb=j}
+  try{await Promise.all([planWrite('PATCH','/rest/v1/'+table+'?id=eq.'+a.id,{sort:sb}),planWrite('PATCH','/rest/v1/'+table+'?id=eq.'+b.id,{sort:sa})]);a.sort=sb;b.sort=sa;await loadPlan()}
+  catch(e){alert(planFail(e))}
+}
+function renderPlan(root){
+  const cap=el('section','card'),bar=el('div','bar');bar.append(el('h2','','训练计划'));
+  if(session)bar.append(btn('primary','＋ 添加主项',()=>openGroup(null)));
+  cap.append(bar);
+  if(!planLoaded){cap.append(el('p','status',planErr||'读取中…'));if(planErr)cap.append(btn('','重试',()=>{planErr='';loadPlan();render()}));root.append(cap);if(!planErr)loadPlan();return}
+  if(!plan.groups.length)cap.append(el('p','status',session?'还没有计划。按「＋ 添加主项」开始，例如 热身、核心，再在里面加副项。':'教练还没有发布训练计划。'));
+  root.append(cap);
+  plan.groups.forEach((g,gi)=>{
+    const card=el('section','card'),head=el('div','pl-cap');head.append(el('h2','',g.name));
+    if(session){
+      head.append(btn('','▲',()=>planMove(plan.groups,gi,-1,'plan_groups')),btn('','▼',()=>planMove(plan.groups,gi,1,'plan_groups')),btn('','改名',()=>openGroup(g)),btn('primary','＋ 副项',()=>openItem(g,null)));
+      head.children[1].setAttribute('aria-label','上移');head.children[2].setAttribute('aria-label','下移');
+    }
+    card.append(head);
+    const items=plan.items.filter(x=>x.group_id===g.id);
+    if(!items.length)card.append(el('p','status',session?'这个主项还没有副项。':'暂无内容。'));
+    items.forEach((it,ii)=>{
+      const r=el('div','pl-row'),t=el('div','t',it.name);if(it.note)t.append(el('small','',it.note));
+      r.append(t);const rx=rxText(it);if(rx)r.append(el('span','pl-rx',rx));
+      if(session){const up=btn('','▲',()=>planMove(items,ii,-1,'plan_items')),dn=btn('','▼',()=>planMove(items,ii,1,'plan_items'));up.setAttribute('aria-label','上移');dn.setAttribute('aria-label','下移');r.append(up,dn,btn('','编辑',()=>openItem(g,it)))}
+      card.append(r);
+    });
+    root.append(card);
+  });
+}
+function openGroup(g){pgEdit=g;$('pgtitle').textContent=g?'修改主项':'添加主项';$('pg-name').value=g?g.name:'';$('pgerr').textContent='';$('pg-del').hidden=!g;$('pgdlg').showModal()}
+$('pgform').onsubmit=async ev=>{
+  ev.preventDefault();const name=$('pg-name').value.trim();if(!name)return;
+  try{
+    if(pgEdit)await planWrite('PATCH','/rest/v1/plan_groups?id=eq.'+pgEdit.id,{name});
+    else await planWrite('POST','/rest/v1/plan_groups',{name,sort:plan.groups.reduce((m,x)=>Math.max(m,x.sort),0)+1});
+    $('pgdlg').close();await loadPlan();
+  }catch(e){$('pgerr').textContent=planFail(e)}
+};
+function openItem(g,it){
+  piEdit={g,it};$('pititle').textContent=g.name+(it?' · 修改副项':' · 添加副项');
+  $('pi-name').value=it?it.name:'';$('pi-reps').value=it?it.reps:'';$('pi-sets').value=it&&it.sets?it.sets:'';$('pi-note').value=it?it.note:'';
+  $('pi-del').hidden=!it;$('pierr').textContent='';$('pidlg').showModal();
+}
+$('piform').onsubmit=async ev=>{
+  ev.preventDefault();const {g,it}=piEdit,name=$('pi-name').value.trim();if(!name)return;
+  const sets=$('pi-sets').value===''?null:Math.round(+$('pi-sets').value);
+  if(sets!==null&&(sets<1||sets>99)){$('pierr').textContent='组数请填 1 到 99';return}
+  const body={name,reps:$('pi-reps').value.trim(),sets,note:$('pi-note').value.trim()};
+  try{
+    if(it)await planWrite('PATCH','/rest/v1/plan_items?id=eq.'+it.id,body);
+    else await planWrite('POST','/rest/v1/plan_items',{...body,group_id:g.id,sort:plan.items.filter(x=>x.group_id===g.id).reduce((m,x)=>Math.max(m,x.sort),0)+1});
+    $('pidlg').close();await loadPlan();
+  }catch(e){$('pierr').textContent=planFail(e)}
+};
+$('pi-del').onclick=async()=>{
+  const {it}=piEdit;if(!it||!confirm('删除「'+it.name+'」？'))return;
+  try{await planWrite('DELETE','/rest/v1/plan_items?id=eq.'+it.id);$('pidlg').close();await loadPlan()}catch(e){$('pierr').textContent=planFail(e)}
+};
+// 删除主项：放在主项改名的对话框里
+(()=>{const b=btn('',"删除这个主项",async()=>{
+  if(!pgEdit)return;const n=plan.items.filter(x=>x.group_id===pgEdit.id).length;
+  if(!confirm('删除主项「'+pgEdit.name+'」'+(n?'和里面的 '+n+' 个副项':'')+'？这个动作不能撤销。'))return;
+  try{await planWrite('DELETE','/rest/v1/plan_groups?id=eq.'+pgEdit.id);$('pgdlg').close();await loadPlan()}catch(e){$('pgerr').textContent=planFail(e)}
+});b.id='pg-del';$('pgform').querySelector('.actions').prepend(b)})();
 
 /* 球队账目：球员用专属链接只读，修改只能由财务页 */
 const RMF=n=>(n<-0.004?'−':'')+'RM '+(Math.round(Math.abs(n)*100)/100).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
