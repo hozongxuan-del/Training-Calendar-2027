@@ -147,7 +147,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="v-plan">训练计划</button><button type="button" id="v-coach" hidden>教练计划</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="v-plan">训练计划</button><button type="button" id="v-coach" hidden>教练计划</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="bakbtn" hidden>备份资料</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -197,6 +197,22 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <label>文字（可以修改）<textarea id="m-text" rows="11"></textarea></label>
     <p class="status" id="mmsg" role="status"></p>
     <div class="actions"><button type="button" data-close>关闭</button><button type="submit" class="primary">复制</button></div>
+  </form>
+</dialog>
+
+<dialog id="bkdlg" aria-labelledby="bktitle">
+  <form id="bkform" method="dialog">
+    <h2 id="bktitle">备份全部资料</h2>
+    <p class="status" id="bklast"></p>
+    <p class="status">把日历、考勤、球员资料、测试记录、训练计划、教练计划、缴费和账本全部下载到你的电脑。免费版 Supabase 没有自动备份，建议每月备份一次。</p>
+    <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">
+      <button type="button" class="primary" id="bk-json">下载完整备份（JSON）</button>
+      <button type="button" id="bk-zip">下载 Excel 用（CSV 压缩档）</button>
+    </div>
+    <p class="status" id="bkmsg" role="status"></p>
+    <div id="bksum"></div>
+    <p class="status">下载的文件含球员的个人资料和财务记录，请自己保管，不要上传到 GitHub 或发到群组。球队专属链接的密钥和登入账号不在备份里。</p>
+    <div class="actions"><button type="button" data-close>关闭</button></div>
   </form>
 </dialog>
 
@@ -489,7 +505,7 @@ function render(){
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=$('v-coach').hidden=!session;$('mybtn').hidden=$('acctbtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=$('v-coach').hidden=$('bakbtn').hidden=!session;bakLabel();$('mybtn').hidden=$('acctbtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
@@ -749,6 +765,97 @@ function renderCoachPlan(root){
 window.addEventListener('beforeunload',e=>{if(Object.keys(cpPending).length){e.preventDefault();e.returnValue=''}});
 // 切换月份时重新读取
 ['prev','next'].forEach(id=>{const o=$(id).onclick;$(id).onclick=()=>{if(mode==='coach'){Object.keys(cpPending).forEach(cpFlush)}o()}});
+
+/* 备份全部资料（只有教练） */
+const BK_NAMES={day:'日期',slot:'时段',player_id:'球员编号',player_name:'球员',status:'状态',reason:'原因',marked_at:'记录时间',id:'编号',name:'名字',sort:'排序',active:'在名单',
+  age:'年龄',class_name:'班级',class_no:'班号',student_id:'学号',weekdays:'每周能来(1=周一)',notes:'备注',note:'备注',focus:'重点',content:'训练项目',updated_at:'更新时间',created_at:'建立时间',
+  test_date:'测试日',label:'名称',weight_kg:'体重kg',height_cm:'身高cm',arm_span_cm:'臂展cm',standing_reach_cm:'站立摸高cm',jump_reach_cm:'原地摸高cm',approach_reach_cm:'助跑摸高cm',block_reach_cm:'拦网摸高cm',
+  squat_kg:'深蹲kg',deadlift_kg:'硬拉kg',bench_kg:'卧推kg',bulgarian_kg:'保加利亚分腿蹲kg',clean_kg:'高翻kg',press_kg:'站姿推举kg',pullups:'引体向上次',extra:'自订项目',
+  group_id:'主项编号',reps:'次数',sets:'组数',month:'月份',amount:'金额',paid_on:'缴费日期',updated_by:'修改人',kind:'类型',category:'类别',description:'说明',created_by:'记录人',monthly_fee:'每月费用',data:'内容'};
+let bak=null,bakBusy=false;
+const daysSince=d=>d?Math.floor((parse(todayMY())-parse(d))/DAY):null;
+function bakLabel(){const d=daysSince(store.get('vb-lastbackup'));$('bakbtn').textContent='备份资料'+(d===null||d>30?' ⚠':'')}
+async function bkAll(path){
+  const out=[],tok=await token();
+  for(let off=0;;off+=1000){const r=await api(path+(path.includes('?')?'&':'?')+'limit=1000&offset='+off,{},tok);out.push(...r);if(r.length<1000)break}
+  return out;
+}
+async function bkRpcPaged(fn){const out=[];for(let off=0;;off+=1000){const r=await rpc(fn,{p_offset:off,p_limit:1000});out.push(...r);if(r.length<1000)break}return out}
+const BK_TABLES=[
+  ['players','球员名单',()=>rpc('backup_players',{})],
+  ['attendance','出席记录',()=>bkRpcPaged('backup_attendance')],
+  ['player_profiles','球员资料',()=>bkAll('/rest/v1/player_profiles?select=*&order=player_id')],
+  ['test_sessions','测试日',()=>bkAll('/rest/v1/test_sessions?select=*&order=test_date')],
+  ['player_measurements','测试记录',()=>bkAll('/rest/v1/player_measurements?select=*&order=test_date,player_id')],
+  ['plan_groups','训练计划主项',()=>bkAll('/rest/v1/plan_groups?select=*&order=id')],
+  ['plan_items','训练计划副项',()=>bkAll('/rest/v1/plan_items?select=*&order=id')],
+  ['coach_plans','教练计划',()=>bkAll('/rest/v1/coach_plans?select=*&order=day')],
+  ['calendar_entries','日历设定和公告',()=>bkAll('/rest/v1/calendar_entries?select=*&order=kind,id')],
+  ['fee_settings','缴费设定',()=>bkAll('/rest/v1/fee_settings?select=*')],
+  ['fee_payments','每月缴费',()=>bkAll('/rest/v1/fee_payments?select=*&order=month,player_id')],
+  ['ledger','记账本',()=>bkAll('/rest/v1/ledger?select=*&order=id')]
+];
+async function ensureBackup(){
+  if(bakBusy)return null;bakBusy=true;const tables={},errors={},counts=[];
+  try{
+    for(const [key,zh,fn] of BK_TABLES){
+      $('bkmsg').textContent='读取 '+zh+'…';
+      try{tables[key]=await fn()}catch(e){errors[key]=e.status===404?'数据库还没有这张表或函数（请确认已执行对应的 SQL）':e.status===401||e.status===403?'没有权限或登入过期':'读取失败'}
+    }
+    bak={app:'一中男排 2027 练球时间表',exported_at:new Date().toISOString(),tables,errors};
+    const box=$('bksum');box.textContent='';
+    BK_TABLES.forEach(([k,zh])=>{const r=el('div','acitem');r.append(el('span','t',zh),el('span','a',errors[k]?'失败':(tables[k].length+' 行')));if(errors[k])r.append(el('span','status',errors[k]));box.append(r)});
+    const bad=Object.keys(errors).length;
+    $('bkmsg').textContent=bad?'有 '+bad+' 项没有读到（见下面），这份备份不完整。':'已读取全部资料。';
+    return bak;
+  }finally{bakBusy=false}
+}
+function bkSave(name,blob){const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function bkDone(){store.set('vb-lastbackup',todayMY());$('bklast').textContent='上次备份：今天';bakLabel()}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),now=new Date(),dt=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),dd=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  const parts=[],cen=[];let off=0;
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),crc=crc32(f.data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    parts.push(new Uint8Array(h.buffer),nm,f.data);cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.data.length;
+  });
+  const csize=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+function bkCsv(rows,names){
+  const keys=[];rows.forEach(r=>Object.keys(r).forEach(k=>{if(!keys.includes(k))keys.push(k)}));
+  const hasP=keys.includes('player_id')&&!keys.includes('player_name');if(hasP)keys.splice(keys.indexOf('player_id')+1,0,'player_name');
+  const cell=v=>{if(v===null||v===undefined)return '';if(Array.isArray(v))v=v.join(' ');else if(typeof v==='object')v=JSON.stringify(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+String(v).replace(/"/g,'""')+'"'};
+  const lines=[keys.map(k=>cell(BK_NAMES[k]||k)).join(',')];
+  rows.forEach(r=>lines.push(keys.map(k=>cell(k==='player_name'&&hasP?(names[r.player_id]||''):r[k])).join(',')));
+  return '﻿'+lines.join('\r\n');
+}
+$('bakbtn').onclick=()=>{const d=daysSince(store.get('vb-lastbackup'));$('bklast').textContent=d===null?'还没有备份过。':d===0?'上次备份：今天':'上次备份：'+d+' 天前';$('bkmsg').textContent='';$('bksum').textContent='';bak=null;$('bkdlg').showModal()};
+$('bk-json').onclick=async()=>{
+  $('bk-json').disabled=$('bk-zip').disabled=true;
+  try{const b=await ensureBackup();if(b){bkSave('一中男排备份-'+todayMY()+'.json',new Blob([JSON.stringify(b,null,1)],{type:'application/json'}));if(!Object.keys(b.errors).length)bkDone();else $('bkmsg').textContent+=' 文件已下载，但不算完成备份。'}}
+  catch(e){$('bkmsg').textContent='备份失败，请检查网络或重新登入后再试。'}
+  $('bk-json').disabled=$('bk-zip').disabled=false;
+};
+$('bk-zip').onclick=async()=>{
+  $('bk-json').disabled=$('bk-zip').disabled=true;
+  try{
+    const b=await ensureBackup();
+    if(b){
+      const names={},enc=new TextEncoder();(b.tables.players||[]).forEach(p=>names[p.id]=p.name);
+      const files=BK_TABLES.filter(([k])=>b.tables[k]).map(([k,zh])=>({name:zh+'.csv',data:enc.encode(bkCsv(b.tables[k],names))}));
+      bkSave('一中男排备份-'+todayMY()+'.zip',makeZip(files));
+      if(!Object.keys(b.errors).length)bkDone();else $('bkmsg').textContent+=' 文件已下载，但不算完成备份。';
+    }
+  }catch(e){$('bkmsg').textContent='备份失败，请检查网络或重新登入后再试。'}
+  $('bk-json').disabled=$('bk-zip').disabled=false;
+};
 
 /* 球队账目：球员用专属链接只读，修改只能由财务页 */
 const RMF=n=>(n<-0.004?'−':'')+'RM '+(Math.round(Math.abs(n)*100)/100).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
