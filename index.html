@@ -126,6 +126,11 @@ footer button{font-size:12px;color:var(--muted);background:none}
 .pl-row{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.pl-row .t{flex:1;min-width:0;overflow-wrap:anywhere}.pl-row .t small{display:block;color:var(--muted)}
 .pl-rx{background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap}
 .pl-row button,.pl-cap button{padding:5px 9px;font-size:13px}
+.cp-day{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}.cp-day.past{opacity:.7}.cp-day.today{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
+.cp-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cp-head .date{min-width:56px}
+.cp-day label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}.cp-day textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;min-height:38px}
+.cp-day textarea.big{min-height:84px}
+.cp-cap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cp-cap h2{flex:1 1 auto;margin:0}
 </style>
 </head>
 <body>
@@ -142,7 +147,7 @@ footer button{font-size:12px;color:var(--muted);background:none}
     <div id="comps" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <nav class="month" aria-label="切换月份"><button type="button" id="prev" aria-label="上个月">◀</button><h2 id="mname"></h2><button type="button" id="next" aria-label="下个月">▶</button></nav>
-  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="v-plan">训练计划</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
+  <div class="tabs" role="group" aria-label="显示方式"><button type="button" id="v-month">月视图</button><button type="button" id="v-list">详细列表</button><button type="button" id="v-plan">训练计划</button><button type="button" id="v-coach" hidden>教练计划</button><button type="button" id="mybtn" hidden>我的出席日</button><button type="button" id="acctbtn" hidden>球队账目</button><button type="button" id="finbtn" hidden>财务</button><button type="button" id="probtn" hidden>球员资料</button><button type="button" id="msgbtn" hidden>复制通知</button></div>
   <div id="view"></div>
   <footer>
     <button type="button" id="loginbtn">教练登入</button>
@@ -406,9 +411,9 @@ $('n-del').onclick=()=>saveBoard(posts().filter(p=>p.id!==newsId));
 function dateBox(d){const e=el('div','date',short(d));e.append(el('small','',wk(d)+(d===today?' · 今天':'')));return e}
 const monthDates=()=>{const out=[];for(let t=parse(month+'-01');iso(t).startsWith(month);t+=DAY)out.push(iso(t));return out};
 /* 月视图：一格一天，直接显示人数 */
-let mode=['list','plan'].includes(store.get('vb-view'))?store.get('vb-view'):'month';
+let mode=['list','plan','coach'].includes(store.get('vb-view'))?store.get('vb-view'):'month';
 const setMode=m=>{mode=m;store.set('vb-view',m);render()};
-$('v-month').onclick=()=>setMode('month');$('v-list').onclick=()=>setMode('list');$('v-plan').onclick=()=>setMode('plan');
+$('v-month').onclick=()=>setMode('month');$('v-list').onclick=()=>setMode('list');$('v-plan').onclick=()=>setMode('plan');$('v-coach').onclick=()=>setMode('coach');
 function renderMonth(root){
   const cal=el('div','cal');
   ['一','二','三','四','五','六','日'].forEach(n=>cal.append(el('div','head',n)));
@@ -479,17 +484,18 @@ function renderCoach(root){
 }
 function render(){
   today=todayMY();
+  if(mode==='coach'&&!session)mode='month';
   const min=session?FIRST:(today.slice(0,7)<FIRST?FIRST:today.slice(0,7));
   if(month<min)month=min;if(month>LAST)month=LAST;
   $('prev').disabled=month<=min;$('next').disabled=month>=LAST;
   $('mname').textContent=month.slice(0,4)+'年 '+ +month.slice(5)+'月';
-  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=!session;$('mybtn').hidden=$('acctbtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
+  $('msgbtn').hidden=$('finbtn').hidden=$('probtn').hidden=$('v-coach').hidden=!session;$('mybtn').hidden=$('acctbtn').hidden=!(session||teamKey);$('loginbtn').hidden=!!session;$('logoutbtn').hidden=!session;
   $('upload').hidden=!(session&&loaded&&localRows().length);
   const root=$('view');root.textContent='';
   if(!loaded)return;
   $('v-month').setAttribute('aria-pressed',mode==='month');$('v-list').setAttribute('aria-pressed',mode==='list');
-  $('v-plan').setAttribute('aria-pressed',mode==='plan');document.querySelector('nav.month').hidden=mode==='plan';
-  renderBoard();renderComps();(mode==='plan'?renderPlan:mode==='month'?renderMonth:session?renderCoach:renderPlayer)(root);
+  $('v-plan').setAttribute('aria-pressed',mode==='plan');$('v-coach').setAttribute('aria-pressed',mode==='coach');document.querySelector('nav.month').hidden=mode==='plan';
+  renderBoard();renderComps();(mode==='plan'?renderPlan:mode==='coach'?renderCoachPlan:mode==='month'?renderMonth:session?renderCoach:renderPlayer)(root);
 }
 const step=n=>{const d=new Date(parse(month+'-01'));d.setUTCMonth(d.getUTCMonth()+n);month=iso(d.getTime()).slice(0,7);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
@@ -670,6 +676,80 @@ $('pi-del').onclick=async()=>{
   try{await planWrite('DELETE','/rest/v1/plan_groups?id=eq.'+pgEdit.id);$('pgdlg').close();await loadPlan()}catch(e){$('pgerr').textContent=planFail(e)}
 });b.id='pg-del';$('pgform').querySelector('.actions').prepend(b)})();
 
+/* 教练计划：每天的重点和训练项目（只有教练看得到） */
+const CPW=['一','二','三','四','五','六','日'];
+let cplans={},cpPending={},cpTimers={},cpKey='',cpLoading=false,cpErr='',cpState='';
+const cpEmpty=v=>!v||(!(v.focus||'').trim()&&!(v.content||'').trim()&&!(v.note||'').trim());
+const cpSet=t=>{cpState=t;const e=$('cpstat');if(e)e.textContent=t};
+async function loadCoachPlans(){
+  if(cpLoading)return;cpLoading=true;
+  try{
+    const ds=monthDates(),from=iso(parse(monday(ds[0]))-7*DAY),to=iso(parse(monday(ds[ds.length-1]))+6*DAY);
+    const rows=await api('/rest/v1/coach_plans?select=day,focus,content,note&day=gte.'+from+'&day=lte.'+to+'&limit=500',{},await token());
+    Object.keys(cplans).forEach(d=>{if(d>=from&&d<=to&&!cpPending[d])delete cplans[d]});
+    rows.forEach(r=>{if(!cpPending[r.day])cplans[r.day]={focus:r.focus,content:r.content,note:r.note}});
+    cpKey=month;cpErr='';
+  }catch(e){cpErr=e.status===404?'数据库还没更新，请先执行 coachplans.sql':e.status===401||e.status===403?'登入过期，请重新登入':'读取失败，请检查网络再试一次'}
+  cpLoading=false;if(mode==='coach')render();
+}
+async function cpFlush(d){
+  const v=cpPending[d];if(!v)return;clearTimeout(cpTimers[d]);cpSet('保存中…');
+  const snap={focus:v.focus,content:v.content,note:v.note};
+  try{
+    const tok=await token();
+    if(cpEmpty(snap)){if(cplans[d])await api('/rest/v1/coach_plans?day=eq.'+d,{method:'DELETE',headers:{Prefer:'return=minimal'}},tok);delete cplans[d]}
+    else{await api('/rest/v1/coach_plans?on_conflict=day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:d,...snap})},tok);cplans[d]=snap}
+    const cur=cpPending[d];
+    if(cur&&cur.focus===snap.focus&&cur.content===snap.content&&cur.note===snap.note)delete cpPending[d];
+    else if(cur){clearTimeout(cpTimers[d]);cpTimers[d]=setTimeout(()=>cpFlush(d),300)}
+    cpSet(Object.keys(cpPending).length?'有修改还没保存…':'已保存')
+  }catch(e){cpSet(e.status===401||e.status===403?'保存失败：登入过期，请重新登入':'保存失败，网络恢复后会再试');cpTimers[d]=setTimeout(()=>cpFlush(d),8000)}
+}
+function cpQueue(d,field,val){
+  const v=cpPending[d]||(cpPending[d]={focus:'',content:'',note:'',...(cplans[d]||{})});v[field]=val;
+  clearTimeout(cpTimers[d]);cpTimers[d]=setTimeout(()=>cpFlush(d),900);cpSet('有修改还没保存…');
+}
+function cpCopyWeek(w){
+  let n=0;
+  for(let i=0;i<7;i++){
+    const d=iso(parse(w)+i*DAY),src=cplans[iso(parse(d)-7*DAY)];
+    if(!cpEmpty(src)&&cpEmpty(cpPending[d]||cplans[d])){cpPending[d]={focus:src.focus,content:src.content,note:src.note};cpFlush(d);n++}
+  }
+  if(!n)alert('上一周没有可以复制的内容，或者这一周已经都填了。');else render();
+}
+function renderCoachPlan(root){
+  const cap=el('section','card'),bar=el('div','cp-cap');bar.append(el('h2','','教练计划'),(()=>{const s=el('span','status',cpState);s.id='cpstat';return s})());
+  cap.append(bar,el('p','status','只有你自己看得到，球员和财务账号都看不到。写完停一下就会自动保存。'));root.append(cap);
+  if(cpKey!==month||cpErr){
+    cap.append(el('p','status',cpErr||'读取中…'));
+    if(cpErr)cap.append(btn('','重试',()=>{cpErr='';render();loadCoachPlans()}));else loadCoachPlans();
+    return;
+  }
+  [...new Set(monthDates().map(monday))].forEach(w=>{
+    const card=el('section','card'),head=el('div','cp-cap');
+    head.append(el('h2','',short(w)+' – '+short(iso(parse(w)+6*DAY))),btn('','复制上周计划',()=>cpCopyWeek(w)));card.append(head);
+    for(let i=0;i<7;i++){
+      const d=iso(parse(w)+i*DAY),x=info(d),c=el('div','cp-day'+(d<today?' past':'')+(d===today?' today':'')),h=el('div','cp-head');
+      h.append(dateBox(d));
+      compsOn(d).forEach(m=>h.append(el('span','tag c','比赛：'+m.label)));
+      if(x.rest)h.append(el('span','tag','休息'));
+      slotsOf(d).forEach(s=>h.append(el('span','tag',s.time+' '+s.label)));
+      if(HOL[d])h.append(el('span','tag h',HOL[d]));
+      c.append(h);
+      const v=cpPending[d]||cplans[d]||{focus:'',content:'',note:''};
+      [['focus','今日重点','例如 一传到位、拦网脚步',1,''],['content','训练项目','例如 热身 跑步 5km；核心 死虫 3×12；二传对攻 20 分钟',4,' big'],['note','备注','',1,'']].forEach(([k,lab,ph,rows,cls])=>{
+        const l=el('label','',lab),t=el('textarea',cls.trim());t.rows=rows;t.maxLength=k==='focus'?200:k==='content'?3000:1000;t.placeholder=ph;t.value=v[k]||'';
+        t.setAttribute('aria-label',short(d)+' '+lab);t.oninput=()=>cpQueue(d,k,t.value);t.onblur=()=>{if(cpPending[d])cpFlush(d)};l.append(t);c.append(l);
+      });
+      card.append(c);
+    }
+    root.append(card);
+  });
+}
+window.addEventListener('beforeunload',e=>{if(Object.keys(cpPending).length){e.preventDefault();e.returnValue=''}});
+// 切换月份时重新读取
+['prev','next'].forEach(id=>{const o=$(id).onclick;$(id).onclick=()=>{if(mode==='coach'){Object.keys(cpPending).forEach(cpFlush)}o()}});
+
 /* 球队账目：球员用专属链接只读，修改只能由财务页 */
 const RMF=n=>(n<-0.004?'−':'')+'RM '+(Math.round(Math.abs(n)*100)/100).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
 const acErr=e=>e.detail==='bad_code'?NEEDLINK:e.status===404?'数据库还没更新，请先执行 teamfinance.sql':'读取失败，请检查网络再试一次';
@@ -844,7 +924,7 @@ async function pull(){
     $('status').hidden=true;
     const sig=JSON.stringify([rows,tally])+todayMY();
     if(loaded&&sig===last)return;
-    if(loaded&&(document.activeElement?.tagName==='TEXTAREA'||Object.keys(pending).length))return;
+    if(loaded&&(document.activeElement?.tagName==='TEXTAREA'||Object.keys(pending).length||Object.keys(cpPending).length))return;
     last=sig;
     [notes,days].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
     rows.forEach(r=>{if(r.kind==='weeks')notes[r.id]=r.data.note;else days[r.id]=r.data});
